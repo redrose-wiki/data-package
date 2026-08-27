@@ -1,0 +1,57 @@
+{
+  "name": "@redrose-wiki/data",
+  "version": "0.1.0",
+  "description": "Typed, cached client for the Silver Palace game data behind Red Rose Wiki.",
+  "license": "GPL-3.0",
+  "author": "jokelbaf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/redrose-wiki/data-package.git"
+  },
+  "homepage": "https://github.com/redrose-wiki/data-package",
+  "keywords": [
+    "silver-palace",
+    "redrose-wiki",
+    "game-data"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "generate": "tsx scripts/generate/main.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26",
+    "eslint": "^10.8.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.9.0",
+    "prettier": "^3.9.6",
+    "tsx": "^4.23.7",
+    "typescript": "^6",
+    "typescript-eslint": "^8.66.0"
+  }
+}

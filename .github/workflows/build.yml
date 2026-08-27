@@ -1,0 +1,23 @@
+name: Build Package
+on:
+  - push
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@master
+        with:
+          version: latest
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm i
+
+      - name: Type check
+        run: pnpm typecheck
