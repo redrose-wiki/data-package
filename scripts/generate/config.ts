@@ -521,6 +521,10 @@ export const PROP_NOTES: Readonly<Record<string, string>> = {
   'CharacterAffinity.social_identity':
     "The profile columns are misnamed at the source; these keys follow the game's own labels.",
   'Character.signature_motive_id': 'The Motive this character is the signature holder of.',
+  'Character.models': 'Exported 3D models of this character, the `Default` skin first.',
+  'CharacterModel.path': 'File server path of the `.glb`, ready for `assetUrl()`.',
+  'CharacterModel.size': 'Size of the `.glb` in bytes.',
+  'CharacterModel.animations': "Names of the glTF animations, the game's own `AN_*` sequences.",
   'CharacterAffinityIntel.unlock_level': 'Trust level that reveals this entry.',
   'CharacterAffinityVoiceLine.unlock_level': 'Trust level that unlocks this quote.',
   'Epiphany.level': 'Level the copy drops at; an Epiphany is never levelled up.',

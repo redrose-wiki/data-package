@@ -40,6 +40,8 @@ export interface Character {
   readonly constellations?: readonly CharacterConstellation[];
   readonly talents?: readonly CharacterTalent[];
   readonly assets: CharacterAssets;
+  /** Exported 3D models of this character, the `Default` skin first. */
+  readonly models?: readonly CharacterModel[];
   /** The Motive this character is the signature holder of. */
   readonly signature_motive_id?: number;
   readonly affinity?: CharacterAffinity;
@@ -278,6 +280,17 @@ export interface CharacterLevelCurve {
   readonly scale_attack?: number;
   /** Permyriad multiplier on `base_attributes.DEF`, at the highest ascension the level allows. */
   readonly scale_defence?: number;
+}
+
+/** Shape of `Character.models[]`. */
+export interface CharacterModel {
+  readonly skin: string;
+  /** File server path of the `.glb`, ready for `assetUrl()`. */
+  readonly path: string;
+  /** Size of the `.glb` in bytes. */
+  readonly size: number;
+  /** Names of the glTF animations, the game's own `AN_*` sequences. */
+  readonly animations: readonly string[];
 }
 
 /** Shape of `Character.skills[]`. */
