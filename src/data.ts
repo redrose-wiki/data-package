@@ -25,6 +25,7 @@ import type { Character, CharacterSummary, Element } from './types/character.js'
 import type { Enums } from './types/enums.js';
 import type { Exposure, Monster } from './types/monster.js';
 import type { Feature } from './types/guide.js';
+import type { Food, FoodSummary } from './types/food.js';
 import type {
   Implement,
   ImplementAttributeGroup,
@@ -130,6 +131,16 @@ export class DataClient {
   /** Fetch the item catalog summaries. */
   fetchItemIndex(options?: LoadOptions): Promise<readonly ItemSummary[]> {
     return this.#load('grouped/items/index.json', options);
+  }
+
+  /** Fetch one food item, with its description, effect and source. */
+  fetchFood(id: number, options?: LoadOptions): Promise<Food> {
+    return this.#load(`grouped/food/${id}.json`, options);
+  }
+
+  /** Fetch the complete food catalog with descriptions, effects and sources. */
+  fetchFoodIndex(options?: LoadOptions): Promise<readonly FoodSummary[]> {
+    return this.#load('grouped/food/index.json', options);
   }
 
   /** Fetch one motive, with its effects and progression. */

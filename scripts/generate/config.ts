@@ -187,6 +187,22 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'entities',
+    path: 'food',
+    module: 'food',
+    typeName: 'Food',
+    method: 'fetchFood',
+    doc: 'Fetch one food item, with its description, effect and source.',
+  },
+  {
+    kind: 'list',
+    path: 'food/index.json',
+    module: 'food',
+    typeName: 'FoodSummary',
+    method: 'fetchFoodIndex',
+    doc: 'Fetch the complete food catalog with descriptions, effects and sources.',
+  },
+  {
+    kind: 'entities',
     path: 'motives',
     module: 'motive',
     typeName: 'Motive',
