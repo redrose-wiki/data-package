@@ -267,38 +267,38 @@ export class DataClient {
     return this.#loadRelease('grouped/main_equipment/addendums.json', options);
   }
 
-  /** Fetch one Implement copy, with its stats already resolved for that rarity and level. */
+  /** Fetch one Implement copy, with its stats at that rarity and level, story and salvage. */
   fetchImplement(id: number, options?: LoadOptions): Promise<Implement> {
-    return this.#load(`grouped/sub_equipment/${id}.json`, options);
+    return this.#loadRelease(`grouped/sub_equipment/${id}.json`, options);
   }
 
-  /** Fetch every Implement copy: 16 sets x 4 slots x 5 rarities x 5 levels. */
+  /** Fetch every Implement copy: 16 sets x 4 slots x 5 rarities x 4 levels. */
   fetchImplementIndex(options?: LoadOptions): Promise<readonly ImplementSummary[]> {
-    return this.#load('grouped/sub_equipment/index.json', options);
+    return this.#loadRelease('grouped/sub_equipment/index.json', options);
   }
 
-  /** Fetch the stat template of every set and slot, before rarity and level scaling. */
+  /** Fetch the stat template of every set, slot and rarity, before level scaling. */
   fetchImplementAttributeGroups(
     options?: LoadOptions,
   ): Promise<readonly ImplementAttributeGroup[]> {
-    return this.#load('grouped/sub_equipment/attribute_groups.json', options);
+    return this.#loadRelease('grouped/sub_equipment/attributeGroups.json', options);
   }
 
-  /** Fetch the permyriad scale of every rarity and level, keyed by scale id. */
+  /** Fetch the permyriad scale of every rarity and level a copy exists at. */
   fetchImplementAttributeScales(
     options?: LoadOptions,
   ): Promise<readonly ImplementAttributeScale[]> {
-    return this.#load('grouped/sub_equipment/attribute_scales.json', options);
+    return this.#loadRelease('grouped/sub_equipment/attributeScales.json', options);
   }
 
-  /** Fetch one Implement set, with its Set Effect, flavour text and four pieces. */
+  /** Fetch one Implement set, with its Set Effect, story and four pieces. */
   fetchImplementSet(id: number, options?: LoadOptions): Promise<ImplementSet> {
-    return this.#load(`grouped/equipment_suits/${id}.json`, options);
+    return this.#loadRelease(`grouped/equipment_suits/${id}.json`, options);
   }
 
-  /** Fetch the 16 Implement sets with the canonical piece of each slot. */
+  /** Fetch the 16 Implement sets with the piece of each slot and its copies. */
   fetchImplementSetIndex(options?: LoadOptions): Promise<readonly ImplementSetSummary[]> {
-    return this.#load('grouped/equipment_suits/index.json', options);
+    return this.#loadRelease('grouped/equipment_suits/index.json', options);
   }
 
   /** Fetch one Catalyst, with its effect, Reactor attribute and recommended characters. */
