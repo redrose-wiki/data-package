@@ -4,7 +4,7 @@ import { DataCache } from './cache.js';
 import type { DataCacheOptions, LoadOptions } from './cache.js';
 import { FILES_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
-import type { AchievementGroup, AchievementSummary } from './types/achievement.js';
+import type { Achievement, AchievementGroup, AchievementSummary } from './types/achievement.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
 import type { Affix, AffixAction, AffixSummary } from './types/affix.js';
 import type { Annotation, Buff, BuffSummary, ElementAbnormality } from './types/buff.js';
@@ -303,52 +303,57 @@ export class DataClient {
 
   /** Fetch one Catalyst, with its effect, Reactor attribute and recommended characters. */
   fetchCatalyst(id: number, options?: LoadOptions): Promise<Catalyst> {
-    return this.#load(`grouped/gems/${id}.json`, options);
+    return this.#loadRelease(`grouped/gems/${id}.json`, options);
   }
 
   /** Fetch the Catalyst summaries. */
   fetchCatalystIndex(options?: LoadOptions): Promise<readonly CatalystSummary[]> {
-    return this.#load('grouped/gems/index.json', options);
+    return this.#loadRelease('grouped/gems/index.json', options);
   }
 
   /** Fetch the Reactor Power economy: slot costs and the limit per Crisis Level. */
   fetchCatalystConfig(options?: LoadOptions): Promise<CatalystConfig> {
-    return this.#load('grouped/gems/config.json', options);
+    return this.#loadRelease('grouped/gems/config.json', options);
   }
 
   /** Fetch the game's own Quick Equip picks, per character. */
   fetchCatalystRecommendations(options?: LoadOptions): Promise<readonly CatalystRecommendation[]> {
-    return this.#load('grouped/gems/recommendations.json', options);
+    return this.#loadRelease('grouped/gems/recommendations.json', options);
   }
 
-  /** Fetch one Silvercraft, with its skill, deployment levels and item grades. */
+  /** Fetch one Silvercraft, with its skill, its level per Crisis Level and the items that grant it. */
   fetchSilvercraft(id: number, options?: LoadOptions): Promise<Silvercraft> {
-    return this.#load(`grouped/silver_creatures/${id}.json`, options);
+    return this.#loadRelease(`grouped/silver_creatures/${id}.json`, options);
   }
 
   /** Fetch the Silvercraft summaries, everything the catalog filters on. */
   fetchSilvercraftIndex(options?: LoadOptions): Promise<readonly SilvercraftSummary[]> {
-    return this.#load('grouped/silver_creatures/index.json', options);
+    return this.#loadRelease('grouped/silver_creatures/index.json', options);
   }
 
   /** Fetch the attributes a Silvercraft is shown with, in the panel's own order. */
   fetchSilvercraftAttributes(options?: LoadOptions): Promise<readonly SilvercraftAttribute[]> {
-    return this.#load('grouped/silver_creatures/attributes.json', options);
+    return this.#loadRelease('grouped/silver_creatures/attributes.json', options);
   }
 
-  /** Fetch the Grade x Level ladder every Silvercraft is scaled by. */
+  /** Fetch the attributes of every rarity and level, the same for all Silvercrafts. */
   fetchSilvercraftLadder(options?: LoadOptions): Promise<readonly SilvercraftLadderStep[]> {
-    return this.#load('grouped/silver_creatures/attribute_ladder.json', options);
+    return this.#loadRelease('grouped/silver_creatures/attributeLadder.json', options);
+  }
+
+  /** Fetch one achievement, with its condition, reward, group and category. */
+  fetchAchievement(id: number, options?: LoadOptions): Promise<Achievement> {
+    return this.#loadRelease(`grouped/achievements/${id}.json`, options);
   }
 
   /** Fetch every achievement: name, description, medal, visibility and reward. */
   fetchAchievementIndex(options?: LoadOptions): Promise<readonly AchievementSummary[]> {
-    return this.#load('grouped/achievements/index.json', options);
+    return this.#loadRelease('grouped/achievements/index.json', options);
   }
 
-  /** Fetch the 20 achievement groups, each with the tab it sits under. */
+  /** Fetch the achievement groups in the order of the game, each with its tab and its achievements. */
   fetchAchievementGroups(options?: LoadOptions): Promise<readonly AchievementGroup[]> {
-    return this.#load('grouped/achievements/groups.json', options);
+    return this.#loadRelease('grouped/achievements/groups.json', options);
   }
 
   /** Fetch one crafting recipe, with its result, ingredients and manuals as items. */

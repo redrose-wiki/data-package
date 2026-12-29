@@ -459,6 +459,7 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'entities',
+    scope: 'release',
     path: 'gems',
     module: 'catalyst',
     typeName: 'Catalyst',
@@ -467,6 +468,7 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'gems/index.json',
     module: 'catalyst',
     typeName: 'CatalystSummary',
@@ -475,6 +477,7 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'object',
+    scope: 'release',
     path: 'gems/config.json',
     module: 'catalyst',
     typeName: 'CatalystConfig',
@@ -483,6 +486,7 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'gems/recommendations.json',
     module: 'catalyst',
     typeName: 'CatalystRecommendation',
@@ -491,14 +495,16 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'entities',
+    scope: 'release',
     path: 'silver_creatures',
     module: 'silvercraft',
     typeName: 'Silvercraft',
     method: 'fetchSilvercraft',
-    doc: 'Fetch one Silvercraft, with its skill, deployment levels and item grades.',
+    doc: 'Fetch one Silvercraft, with its skill, its level per Crisis Level and the items that grant it.',
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'silver_creatures/index.json',
     module: 'silvercraft',
     typeName: 'SilvercraftSummary',
@@ -507,6 +513,7 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'silver_creatures/attributes.json',
     module: 'silvercraft',
     typeName: 'SilvercraftAttribute',
@@ -515,14 +522,25 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'list',
-    path: 'silver_creatures/attribute_ladder.json',
+    scope: 'release',
+    path: 'silver_creatures/attributeLadder.json',
     module: 'silvercraft',
     typeName: 'SilvercraftLadderStep',
     method: 'fetchSilvercraftLadder',
-    doc: 'Fetch the Grade x Level ladder every Silvercraft is scaled by.',
+    doc: 'Fetch the attributes of every rarity and level, the same for all Silvercrafts.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'achievements',
+    module: 'achievement',
+    typeName: 'Achievement',
+    method: 'fetchAchievement',
+    doc: 'Fetch one achievement, with its condition, reward, group and category.',
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'achievements/index.json',
     module: 'achievement',
     typeName: 'AchievementSummary',
@@ -531,11 +549,12 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'achievements/groups.json',
     module: 'achievement',
     typeName: 'AchievementGroup',
     method: 'fetchAchievementGroups',
-    doc: 'Fetch the 20 achievement groups, each with the tab it sits under.',
+    doc: 'Fetch the achievement groups in the order of the game, each with its tab and its achievements.',
   },
   {
     kind: 'entities',
@@ -782,6 +801,7 @@ export const TARGETS: readonly Target[] = [
  * Keyed by `<OwningTypeName>.<propertyName>`.
  */
 export const TYPE_NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  'Achievement.group': 'AchievementGroupReference',
   'CharacterLinksMain.malePlayer': 'CharacterLinksPair',
   'CharacterLinksMain.otherwise': 'CharacterLinksPair',
   'AttributeModifiers.add': 'AttributeModifier',
@@ -1025,23 +1045,57 @@ export const PROP_NOTES: Readonly<Record<string, string>> = {
     'The copy of the lowest rarity and level, which stands for the piece.',
   'ImplementSetSummaryPiece.copies': 'Every copy of the piece, by rarity and then level.',
   'ImplementSetSummary.detail': 'Path of the set document, relative to the release root.',
-  'CatalystConfig.slot_costs': 'Reactor Power the first, second and third Catalyst cost.',
+  'Catalyst.description': 'Resolved text. The values are already filled in.',
+  'Catalyst.effectTags': 'What the game filters the list by.',
+  'Catalyst.elementLimits':
+    'Characters of a Reactor attribute the team needs. Empty for every Catalyst of this build.',
+  'Catalyst.recommendedFor': 'Characters Quick Equip can pick it for.',
+  'CatalystRecommendedFor.fallback': 'Whether it is only on the second list of Quick Equip.',
   'CatalystTag.score': 'How well the Catalyst matches a character carrying the same tag.',
-  'CatalystRecommendation.priority': 'Order the Quick Equip table resolves characters in.',
-  'Silvercraft.family': 'Product line the id block belongs to; the game binds no creature to one.',
-  'SilvercraftSummary.family':
-    'Product line the id block belongs to; the game binds no creature to one.',
-  'Silvercraft.world_level_coefficient': 'Levels the Silvercraft gains per Crisis Level.',
+  'CatalystType.color':
+    'Null for the type no Reactor attribute claims, which the game draws white.',
+  'CatalystType.element': 'The Reactor attribute whose icon the type has. Null for none.',
+  'CatalystSummary.effectTags': 'What the game filters the list by.',
+  'CatalystSummary.detail': 'Path of the Catalyst document, relative to the release root.',
+  'CatalystSummaryType.color':
+    'Null for the type no Reactor attribute claims, which the game draws white.',
+  'CatalystSummaryType.element': 'The Reactor attribute whose icon the type has. Null for none.',
+  'CatalystConfig.slotCosts': 'Reactor Power the first, second and third Catalyst cost.',
+  'CatalystConfig.powerLimits': 'What one team can spend, per Crisis Level.',
+  'CatalystRecommendation.priority':
+    'Quick Equip serves the characters of a team from the highest to the lowest.',
+  'CatalystRecommendation.slots': 'How many Catalysts Quick Equip gives the character.',
+  'CatalystRecommendation.preferredGemIds': 'Tried first, in this order.',
+  'CatalystRecommendation.fallbackGemIds':
+    'Tried when the first list leaves a slot empty, in this order.',
+  'Silvercraft.family':
+    'Product line. Null for the three Silvercrafts the game has no presentation for.',
+  'Silvercraft.worldLevelCoefficient': 'Levels the Silvercraft gains per Crisis Level.',
   'Silvercraft.levels': 'Level it fights at per Crisis Level, already resolved.',
-  'Silvercraft.grades': 'The five rarities it is held as an item at, lowest first.',
-  'SilvercraftGrade.crafts_into': 'Two of this grade craft into one of the next.',
-  'SilvercraftSkillPreview.label':
-    'The line the game prints; `GetFakeSkillPreview` reads a localization id, not an attribute.',
-  'SilvercraftLadderStep.grade': 'Item rarity of the copy, 1 to 5.',
-  'AchievementSummary.group_id':
-    'The group it belongs to; every achievement has one, unlike the category above it.',
-  'AchievementGroup.category':
-    'Tab the group sits under; the build leaves it unset on 8 of the 20 groups.',
+  'Silvercraft.skill': 'Null for the three Silvercrafts the game has no presentation for.',
+  'Silvercraft.items':
+    'Every item that grants it, by rarity. Empty for the three Silvercrafts without a presentation.',
+  'SilvercraftItem.craftsInto': 'What two copies craft into. Null when they do not.',
+  'SilvercraftSummary.family':
+    'Product line. Null for the three Silvercrafts the game has no presentation for.',
+  'SilvercraftSummary.icon': 'Null for the three Silvercrafts the game has no presentation for.',
+  'SilvercraftSummary.detail': 'Path of the Silvercraft document, relative to the release root.',
+  'SilvercraftAttribute.permyriad':
+    'Whether the raw value is a permyriad percentage rather than a flat number.',
+  'SilvercraftLadderStep.rarity': 'Rarity of the item that granted it.',
+  'Achievement.name': 'Can hold markup, such as a gendered word.',
+  'Achievement.description': 'Resolved text. The required count is already filled in.',
+  'Achievement.eventType': 'Progress event the game counts.',
+  'Achievement.arguments': 'Ids and limits as the event type reads them, left as text.',
+  'Achievement.order': 'Position inside the group.',
+  'AchievementSummary.name': 'Can hold markup, such as a gendered word.',
+  'AchievementSummary.description': 'Resolved text. The required count is already filled in.',
+  'AchievementSummary.order': 'Position inside the group.',
+  'AchievementSummary.detail': 'Path of the achievement document, relative to the release root.',
+  'AchievementGroup.order': 'Position inside the category.',
+  'AchievementGroup.category': 'Tab the group sits under.',
+  'AchievementGroup.rewards': 'What finishing the whole group pays. Empty for most.',
+  'AchievementGroup.achievementIds': 'The achievements of the group, in the order of the game.',
   'Recipe.type': 'Crafting tab, a row of `recipes/types.json`.',
   'Recipe.currencyCost': 'Amount of `currency` one craft costs, 0 for none.',
   'Recipe.shortcutGroup':

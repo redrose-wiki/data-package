@@ -2,7 +2,7 @@
 
 Typed, cached client for the Silver Palace game data behind [Red Rose Wiki](https://redrose.wiki).
 
-The types and the client are generated from the dumped configs. Characters, motives, epiphanies, implements, equipment, items, food, recipes, attributes, unlock conditions, buffs and affixes are read from an [Ashley](https://git.nekolab.app/redrose/ashley-dumper) release. Every other group is still read from [Red Rose Files](https://files.redrose.wiki), in its previous shape, until its turn comes.
+The types and the client are generated from the dumped configs. Characters, motives, epiphanies, implements, catalysts, silvercrafts, achievements, equipment, items, food, recipes, attributes, unlock conditions, buffs and affixes are read from an [Ashley](https://git.nekolab.app/redrose/ashley-dumper) release. Every other group is still read from [Red Rose Files](https://files.redrose.wiki), in its previous shape, until its turn comes.
 
 ## Installation
 
