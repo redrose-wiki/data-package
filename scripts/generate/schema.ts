@@ -1,4 +1,5 @@
 import { SHARED_TYPES } from './config.js';
+import type { Scope, ValueKinds } from './config.js';
 import type { JsonObject, JsonValue } from './source.js';
 
 /** Observed usage of a single value slot, across every record of a target. */
@@ -106,15 +107,36 @@ function signatureOf(keys: Iterable<string>): string {
   return [...keys].sort().join(',');
 }
 
-function matchShared(keys: readonly string[]): string | null {
-  const signature = signatureOf(keys);
+function sharedTypes(scope: Scope): typeof SHARED_TYPES {
+  return SHARED_TYPES.filter((shared) => shared.scope === undefined || shared.scope === scope);
+}
 
-  for (const shared of SHARED_TYPES) {
+function matchShared(shape: PathShape, scope: Scope): string | null {
+  const signature = signatureOf(shape.keys);
+
+  const kinds = new Map<string, ValueKinds>();
+  for (const [key, stats] of shape.props) {
+    kinds.set(key, {
+      strings: stats.strings > 0,
+      numbers: stats.numbers > 0 || stats.booleans > 0,
+      arrays: stats.arrays > 0,
+      objects: stats.objects > 0,
+    });
+  }
+
+  for (const shared of sharedTypes(scope)) {
     if (shared.signature === signature) return shared.name;
-    if (shared.match?.(keys)) return shared.name;
+    if (shared.match?.(shape.keys, kinds, shape.path)) return shared.name;
   }
 
   return null;
+}
+
+/** Whether a path lies inside the objects at another path. */
+function isInside(path: string, parent: string): boolean {
+  return (
+    path.length > parent.length && path.startsWith(parent) && '.[{'.includes(path[parent.length]!)
+  );
 }
 
 class DisjointSet {
@@ -332,6 +354,8 @@ function resolveValue(stats: ValueStats, refOf: (path: string) => TypeRef): Reso
  * How a target's records deviate from plain object shapes.
  */
 export interface InferOptions {
+  /** Where the records come from, which selects the shared shapes they can match. */
+  scope?: Scope;
   /** Paths whose objects are keyed by dynamic names. */
   dictionaries?: readonly string[];
   /** Paths of properties left out of the generated types. */
@@ -345,6 +369,7 @@ export function inferSchema(
   records: Iterable<JsonValue>,
   options: InferOptions = {},
 ): { schema: Schema; nearMisses: SharedNearMiss[]; sharedNulls: string[] } {
+  const scope = options.scope ?? 'legacy';
   const dictionaries = options.dictionaries ?? [];
   const shapes = collectShapes(records, new Set(dictionaries), new Set(options.omit ?? []));
 
@@ -355,9 +380,23 @@ export function inferSchema(
   for (const [path, shape] of shapes) {
     if (shape.dictionary) continue;
 
-    const name = matchShared(shape.keys);
+    const name = matchShared(shape, scope);
+    if (name) shared.set(path, name);
+  }
+
+  const sharedPaths = [...shared.keys()];
+  for (const path of [...shapes.keys()]) {
+    if (sharedPaths.some((parent) => isInside(path, parent))) {
+      shapes.delete(path);
+      shared.delete(path);
+    }
+  }
+
+  for (const [path, shape] of shapes) {
+    if (shape.dictionary) continue;
+
+    const name = shared.get(path);
     if (name) {
-      shared.set(path, name);
       for (const [key, stats] of shape.props) {
         if (stats.nulls > 0) sharedNulls.push(`${path}.${key} (${name})`);
       }
@@ -365,7 +404,7 @@ export function inferSchema(
     }
 
     const signature = signatureOf(shape.keys);
-    for (const candidate of SHARED_TYPES) {
+    for (const candidate of sharedTypes(scope)) {
       if (!candidate.signature) continue;
 
       const keys = new Set(shape.keys);

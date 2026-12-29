@@ -13,8 +13,8 @@ export interface JsonObject {
 }
 
 /**
- * Reads grouped configs, either from a local sp-dumper output or from the
- * file server that mirrors it.
+ * Reads grouped configs from a local sp-dumper output, from the file server
+ * that mirrors it, or from the `data/` directory of a local Ashley run.
  */
 export interface DataSource {
   /** Human-readable origin, for the run report. */
@@ -56,7 +56,7 @@ export async function mapConcurrent<T, R>(
 }
 
 /**
- * Reads the local sp-dumper output directory.
+ * Reads a local directory that holds `grouped/`.
  */
 export class LocalSource implements DataSource {
   readonly origin: string;

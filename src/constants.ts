@@ -6,9 +6,25 @@ import type { Locale } from './types/shared.js';
 export const FILES_SERVER_URL = 'https://files.redrose.wiki';
 
 /**
- * Locale codes every localized string in the dumped data is keyed by.
+ * Locale codes a localized string in the dumped data can be keyed by.
+ *
+ * The groups still read from Red Rose Files carry the first five. A group read
+ * from an Ashley release carries all twelve.
  */
-export const LOCALES: readonly Locale[] = ['en', 'zh', 'zhtw', 'ja', 'ko'];
+export const LOCALES: readonly Locale[] = [
+  'en',
+  'zh',
+  'zhtw',
+  'ja',
+  'ko',
+  'de',
+  'es',
+  'fr',
+  'id',
+  'pt',
+  'ru',
+  'th',
+];
 
 /**
  * Locale a localized string falls back to when the active one is missing.

@@ -274,6 +274,11 @@ function pathOf(target: Target, id: string): string {
 /**
  * Render one client method.
  */
+/** Name of the client method that reads a target from where it is served. */
+function loaderOf(target: Target): string {
+  return target.scope === 'release' ? '#loadRelease' : '#load';
+}
+
 function emitMethod(prepared: PreparedTarget): string {
   const { target } = prepared;
   const header = doc([target.doc]);
@@ -282,7 +287,7 @@ function emitMethod(prepared: PreparedTarget): string {
 
   if (target.kind === 'entities') {
     return `${header}${target.method}(id: number, options?: LoadOptions): Promise<${record}> {
-    return this.#load(${pathOf(target, 'id')}, options);
+    return this.${loaderOf(target)}(${pathOf(target, 'id')}, options);
   }`;
   }
 
@@ -291,14 +296,14 @@ function emitMethod(prepared: PreparedTarget): string {
     layer: L,
     options?: LoadOptions,
   ): Promise<${target.mapName}[L]> {
-    return this.#load(${pathOf(target, 'layer')}, options);
+    return this.${loaderOf(target)}(${pathOf(target, 'layer')}, options);
   }`;
   }
 
   const returns = target.kind === 'list' ? `readonly ${record}[]` : record;
 
   return `${header}${target.method}(options?: LoadOptions): Promise<${returns}> {
-    return this.#load(${pathOf(target, '')}, options);
+    return this.${loaderOf(target)}(${pathOf(target, '')}, options);
   }`;
 }
 
@@ -338,43 +343,65 @@ ${typeImports}
  */
 export interface DataClientOptions extends DataCacheOptions {
   /**
-   * Origin of the file server the configs are fetched from.
+   * Origin of the file server the groups not yet in a release are fetched from.
    *
    * @defaultValue The \`FILES_SERVER_URL\` environment variable when set, and
    * the public Red Rose Files origin otherwise.
    */
   baseUrl?: string;
+
+  /**
+   * URL of the Ashley release the migrated groups are fetched from: the
+   * directory that holds \`grouped/\`, \`images/\` and \`audio/\`.
+   *
+   * @defaultValue The \`DATA_RELEASE_URL\` environment variable. No release is
+   * published yet, so there is no public default, and a method that reads the
+   * release throws without one.
+   */
+  releaseUrl?: string;
 }
 
 /**
  * Typed, cached access to the dumped game data.
  *
- * Every method fetches one config off Red Rose Files and keeps it in memory
- * until its entry expires, so repeated loads within a request and across
- * requests cost nothing. Overlapping fetches of the same config share a
- * single round trip.
+ * Every method fetches one config and keeps it in memory until its entry
+ * expires, so repeated loads within a request and across requests cost
+ * nothing. Overlapping fetches of the same config share a single round trip.
+ *
+ * Characters are read from an Ashley release. Every other group is still read
+ * from Red Rose Files, in its previous shape.
  *
  * @example
  * \`\`\`ts
  * const roster = await data.fetchCharacterIndex();
  * const ashley = await data.fetchCharacter(1501);
+ * const portrait = data.mediaUrl(ashley.images.portrait?.file);
  * \`\`\`
  */
 export class DataClient {
   readonly #files: FilesServer;
 
+  readonly #release: FilesServer | undefined;
+
   readonly #cache: DataCache;
 
   constructor(options: DataClientOptions = {}) {
     const baseUrl = options.baseUrl ?? process.env.FILES_SERVER_URL ?? FILES_SERVER_URL;
+    const releaseUrl = options.releaseUrl ?? process.env.DATA_RELEASE_URL;
 
     this.#files = new FilesServer(baseUrl);
+    this.#release = releaseUrl ? new FilesServer(releaseUrl, '') : undefined;
     this.#cache = new DataCache(options);
   }
 
-  /** Origin every config is fetched from. */
+  /** Origin the groups not yet in a release are fetched from. */
   get baseUrl(): string {
     return this.#files.baseUrl;
+  }
+
+  /** URL of the release the migrated groups are fetched from, when one is configured. */
+  get releaseUrl(): string | undefined {
+    return this.#release?.baseUrl;
   }
 
   /** Number of configs currently held in memory. */
@@ -382,13 +409,43 @@ export class DataClient {
     return this.#cache.size;
   }
 
-  /** Drop every cached config, so the next fetch hits the file server again. */
+  /** Drop every cached config, so the next fetch hits the servers again. */
   clear(): void {
     this.#cache.clear();
   }
 
+  /**
+   * Build the URL of an image or a recording of the release.
+   *
+   * @param file The \`file\` of a \`GameImage\` or a \`VoiceClip\`.
+   * @throws {Error} When no release URL is configured.
+   */
+  mediaUrl(file: string): string;
+  mediaUrl(file: string | null | undefined): string | undefined;
+  mediaUrl(file: string | null | undefined): string | undefined {
+    if (!file) return undefined;
+
+    return this.#releaseServer().url(file);
+  }
+
   #load<T>(path: string, options?: LoadOptions): Promise<T> {
     return this.#cache.load(path, () => this.#files.getJson<T>(path), options);
+  }
+
+  async #loadRelease<T>(path: string, options?: LoadOptions): Promise<T> {
+    const release = this.#releaseServer();
+
+    return this.#cache.load(\`release:\${path}\`, () => release.getJson<T>(path), options);
+  }
+
+  #releaseServer(): FilesServer {
+    if (!this.#release) {
+      throw new Error(
+        'No release URL is configured. Set DATA_RELEASE_URL or pass releaseUrl to DataClient.',
+      );
+    }
+
+    return this.#release;
   }
 
   ${methods}

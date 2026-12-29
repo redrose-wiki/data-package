@@ -1,12 +1,19 @@
 import { FILES_SERVER_URL } from './constants.js';
 
+const ABSOLUTE_URL = /^https?:\/\//i;
+
 /**
- * Build the public URL of a dumped game asset.
+ * Build the public URL of a dumped game asset on Red Rose Files.
+ *
+ * A value that already is a URL is returned as it is, so a loader can resolve
+ * the media of a release with `DataClient.mediaUrl()` and hand it to the same
+ * components.
  */
 export function assetUrl(path: string): string;
 export function assetUrl(path: string | null | undefined): string | undefined;
 export function assetUrl(path: string | null | undefined): string | undefined {
   if (!path) return undefined;
+  if (ABSOLUTE_URL.test(path)) return path;
 
   return `${FILES_SERVER_URL}/d/${path.replace(/^\/+/, '')}`;
 }

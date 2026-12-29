@@ -1,9 +1,11 @@
 /**
- * Locale codes every localized string in the dumped data is keyed by.
+ * Locale codes a localized string in the dumped data can be keyed by.
  *
- * Identical to the site locales, so a lookup is a direct key access.
+ * The groups still read from Red Rose Files carry the first five. A group read
+ * from an Ashley release carries all twelve.
  */
-export type Locale = 'en' | 'zh' | 'zhtw' | 'ja' | 'ko';
+export type Locale =
+  'en' | 'zh' | 'zhtw' | 'ja' | 'ko' | 'de' | 'es' | 'fr' | 'id' | 'pt' | 'ru' | 'th';
 
 /**
  * A localized string.
@@ -15,18 +17,107 @@ export type LocalizedText = {
   readonly [L in Locale]?: string;
 };
 
-/** A transcoded voice asset, relative to `grouped/`. */
-export interface VoiceAsset {
-  readonly path: string;
+/**
+ * An exported image of an Ashley release.
+ *
+ * `file` is relative to the release root. Turn it into a URL with
+ * `DataClient.mediaUrl()`.
+ */
+export interface GameImage {
+  readonly file: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Styled text, such as `<S_White22_0.3>...</>` in the game's markup. */
+export interface TextStyle {
+  readonly type: 'style';
+  /** Name of the game's text style. */
+  readonly name: string;
+  readonly content: RichText;
+}
+
+/** An inline image, such as a Reactor glyph or a currency icon. */
+export interface TextImage {
+  readonly type: 'image';
+  /** Name the markup refers to the image by. */
+  readonly name: string;
+  readonly glyph: TextGlyph;
+}
+
+/** How an inline image is drawn. */
+export interface TextGlyph {
+  readonly image: GameImage;
+  /** Size the game draws the image at, in its own layout units. */
+  readonly width: number;
+  readonly height: number;
+  /** Tint as `#RRGGBB`, or `null` when the image keeps its own colors. */
+  readonly color: string | null;
+}
+
+/** Text that depends on the gender of the player or of the second protagonist. */
+export interface TextGender {
+  readonly type: 'gender';
+  readonly of: 'player' | 'secondPlayer';
+  readonly male: RichText | null;
+  readonly female: RichText | null;
+  readonly neuter: RichText | null;
+}
+
+/** A value the game fills in at runtime, such as the name the player chose. */
+export interface TextInput {
+  readonly type: 'input';
+  readonly name: string;
+}
+
+/** One span of resolved game text: plain text or a structured token. */
+export type TextToken = string | TextStyle | TextImage | TextGender | TextInput;
+
+/** Resolved game text. Read it through `plainText()` or render its tokens. */
+export type RichText = readonly TextToken[];
+
+/**
+ * Localized game text that can carry markup.
+ *
+ * Read one through `localizeRich()` rather than by key.
+ */
+export type LocalizedRichText = {
+  readonly [L in Locale]?: RichText;
+};
+
+/**
+ * A localized list of plain strings, one per step, such as a skill value per level.
+ *
+ * Read one through `localizeSeries()` rather than by key.
+ */
+export type LocalizedSeries = {
+  readonly [L in Locale]?: readonly string[];
+};
+
+/** One exported recording, relative to the release root. */
+export interface VoiceClip {
+  readonly file: string;
+  /** Length in seconds. */
   readonly duration: number;
 }
 
-/** Transcoded voice assets keyed by their spoken language. */
+/**
+ * The recording of a voice line in one language.
+ *
+ * `file` plays while the game has no player gender. A variant is present only
+ * when that gender selects another recording.
+ */
+export interface VoiceTake extends VoiceClip {
+  readonly femalePlayer?: VoiceClip;
+  readonly malePlayer?: VoiceClip;
+}
+
+/** Recordings keyed by their spoken language. */
 export interface VoiceLanguages {
-  readonly zh?: VoiceAsset;
-  readonly en?: VoiceAsset;
-  readonly ja?: VoiceAsset;
-  readonly ko?: VoiceAsset;
+  readonly zh?: VoiceTake;
+  readonly en?: VoiceTake;
+  readonly ja?: VoiceTake;
+  readonly ko?: VoiceTake;
 }
 
 /**
@@ -50,14 +141,6 @@ export interface Vector3 {
   readonly x: number;
   readonly y: number;
   readonly z: number;
-}
-
-/** A combat role a character fills, shown as a badge on the roster. */
-export interface BattlePosition {
-  readonly id: number;
-  readonly name: LocalizedText;
-  readonly description: LocalizedText;
-  readonly icon: string;
 }
 
 /** A Character Identity, shared by characters and the motives that suit them. */

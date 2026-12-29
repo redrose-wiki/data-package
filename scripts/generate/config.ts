@@ -8,6 +8,30 @@ import { LOCALES } from '../../src/constants.js';
 export const DEFAULT_DATA_DIR = process.env.SP_DUMPER_OUTPUT;
 
 /**
+ * Location of the `data/` directory of a local Ashley run.
+ *
+ * Set by `--release <dir>` or the `ASHLEY_RELEASE` environment variable.
+ */
+export const DEFAULT_RELEASE_DIR = process.env.ASHLEY_RELEASE;
+
+/**
+ * Where a target is read from.
+ *
+ * - `legacy` - the sp-dumper output behind Red Rose Files.
+ * - `release` - an Ashley release, whose documents hold resolved text, exported
+ *   images and camelCase names.
+ */
+export type Scope = 'legacy' | 'release';
+
+/** Which kinds of value a property was observed to hold. */
+export interface ValueKinds {
+  strings: boolean;
+  numbers: boolean;
+  arrays: boolean;
+  objects: boolean;
+}
+
+/**
  * Directory under the dump root holding the grouped configs.
  */
 export const GROUPED_ROOT = 'grouped';
@@ -35,34 +59,97 @@ export const CLIENT_FILE = 'src/data.ts';
  */
 export interface SharedType {
   name: string;
+  /** Scope the shape is matched in. Both when left out. */
+  scope?: Scope;
   signature?: string;
-  match?: (keys: readonly string[]) => boolean;
+  /**
+   * @param keys Property names of the objects at one path.
+   * @param kinds What each of those properties was observed to hold.
+   * @param path Where the objects occur, such as `.skills[].details[].values`.
+   */
+  match?: (
+    keys: readonly string[],
+    kinds: ReadonlyMap<string, ValueKinds>,
+    path: string,
+  ) => boolean;
 }
 
 const LOCALE_KEYS: readonly string[] = LOCALES;
-const VOICE_LANGUAGE_KEYS = ['zh', 'en', 'ja', 'ko'] as const;
 
+/** Locales of the sp-dumper output. `id` is a property name there, not Indonesian. */
+const LEGACY_LOCALE_KEYS: readonly string[] = ['en', 'zh', 'zhtw', 'ja', 'ko'];
+const VOICE_LANGUAGE_KEYS: readonly string[] = ['zh', 'en', 'ja', 'ko'];
+
+/**
+ * Release paths whose localized arrays hold one plain string per step and not
+ * the tokens of one text.
+ */
+const SERIES_PATHS: readonly string[] = ['.skills[].details[].values'];
+
+const isLocaleMap = (keys: readonly string[]): boolean =>
+  keys.length > 0 && keys.every((key) => LOCALE_KEYS.includes(key));
+
+const every = (
+  kinds: ReadonlyMap<string, ValueKinds>,
+  test: (value: ValueKinds) => boolean,
+): boolean => [...kinds.values()].every(test);
+
+const onlyStrings = (value: ValueKinds): boolean =>
+  value.strings && !value.arrays && !value.objects && !value.numbers;
+const onlyArrays = (value: ValueKinds): boolean =>
+  value.arrays && !value.strings && !value.objects && !value.numbers;
+const onlyObjects = (value: ValueKinds): boolean =>
+  value.objects && !value.strings && !value.arrays && !value.numbers;
+
+/**
+ * Hand-written shapes, tried in order.
+ *
+ * A release shape never matches a legacy one of the same signature, because the
+ * same property names hold other values there: an icon is a path on Red Rose
+ * Files and an exported image in a release.
+ */
 export const SHARED_TYPES: readonly SharedType[] = [
-  { name: 'VoiceAsset', signature: 'duration,path' },
+  {
+    name: 'LocalizedText',
+    scope: 'legacy',
+    match: (keys) => keys.length > 0 && keys.every((key) => LEGACY_LOCALE_KEYS.includes(key)),
+  },
+  { name: 'Identity', scope: 'legacy', signature: 'description,icon,id,name,rich_name,white_icon' },
+  { name: 'ElementSummary', scope: 'legacy', signature: 'color,icon,id,name' },
+  { name: 'IdentitySummary', scope: 'legacy', signature: 'icon,id,name' },
+  { name: 'EntityRef', scope: 'legacy', signature: 'icon,id,name,rarity' },
+  { name: 'AttributeLabel', scope: 'legacy', signature: 'icon,name,percentage' },
+  { name: 'AttributeValue', scope: 'legacy', signature: 'attribute,label,value' },
   {
     name: 'VoiceLanguages',
-    match: (keys) =>
-      keys.length > 0 && keys.every((key) => VOICE_LANGUAGE_KEYS.includes(key as never)),
+    scope: 'release',
+    match: (keys, kinds) =>
+      keys.length > 0 &&
+      keys.every((key) => VOICE_LANGUAGE_KEYS.includes(key)) &&
+      every(kinds, onlyObjects),
+  },
+  {
+    name: 'LocalizedSeries',
+    scope: 'release',
+    match: (keys, kinds, path) =>
+      isLocaleMap(keys) &&
+      every(kinds, onlyArrays) &&
+      SERIES_PATHS.some((suffix) => path.endsWith(suffix)),
+  },
+  {
+    name: 'LocalizedRichText',
+    scope: 'release',
+    match: (keys, kinds) => isLocaleMap(keys) && every(kinds, onlyArrays),
   },
   {
     name: 'LocalizedText',
-    match: (keys) => keys.length > 0 && keys.every((key) => LOCALE_KEYS.includes(key)),
+    scope: 'release',
+    match: (keys, kinds) => isLocaleMap(keys) && every(kinds, onlyStrings),
   },
+  { name: 'GameImage', scope: 'release', signature: 'file,height,width' },
   { name: 'NamedValue', signature: 'name,value' },
   { name: 'Vector2', signature: 'x,y' },
   { name: 'Vector3', signature: 'x,y,z' },
-  { name: 'BattlePosition', signature: 'description,icon,id,name' },
-  { name: 'Identity', signature: 'description,icon,id,name,rich_name,white_icon' },
-  { name: 'ElementSummary', signature: 'color,icon,id,name' },
-  { name: 'IdentitySummary', signature: 'icon,id,name' },
-  { name: 'EntityRef', signature: 'icon,id,name,rarity' },
-  { name: 'AttributeLabel', signature: 'icon,name,percentage' },
-  { name: 'AttributeValue', signature: 'attribute,label,value' },
 ];
 
 /**
@@ -77,6 +164,8 @@ export type TargetKind = 'entities' | 'list' | 'object' | 'variants';
 
 interface BaseTarget {
   kind: TargetKind;
+  /** Where the target is read from. Legacy when left out. */
+  scope?: Scope;
   /** Path under {@link GROUPED_ROOT}. */
   path: string;
   /** Type module the target's types are emitted into. */
@@ -138,36 +227,59 @@ export type Target = EntitiesTarget | ListTarget | ObjectTarget | VariantsTarget
 export const TARGETS: readonly Target[] = [
   {
     kind: 'entities',
+    scope: 'release',
     path: 'characters',
     module: 'character',
     typeName: 'Character',
     method: 'fetchCharacter',
-    doc: 'Fetch one character, with skills, talents, ascension and level curve.',
-    omit: ['.skills[].upgrade_costs'],
+    doc: 'Fetch one character, with skills, talents, ascension, level curve, affinity and skins.',
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'characters/index.json',
     module: 'character',
     typeName: 'CharacterSummary',
     method: 'fetchCharacterIndex',
-    doc: 'Fetch the character roster summaries, everything the list page needs.',
+    doc: 'Fetch the character summaries, everything the list page needs.',
   },
   {
     kind: 'list',
-    path: 'characters/battle_positions.json',
+    scope: 'release',
+    path: 'characters/battlePositions.json',
     module: 'character',
     typeName: 'BattlePosition',
     method: 'fetchBattlePositions',
-    doc: 'Fetch the five combat roles, with their icons and descriptions.',
+    doc: 'Fetch every combat style, with its icon and description.',
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'characters/elements.json',
     module: 'character',
     typeName: 'Element',
     method: 'fetchElements',
     doc: 'Fetch every Reactor attribute, with its color, icons and description.',
+  },
+  {
+    kind: 'object',
+    scope: 'release',
+    path: 'characters/links.json',
+    module: 'character',
+    typeName: 'CharacterLinks',
+    method: 'fetchCharacterLinks',
+    dictionaries: ['.byDefaultSkin', '.byElement', '.byBattlePosition'],
+    doc: 'Fetch the protagonist pair and the character ids by default skin, Reactor and combat style.',
+  },
+  {
+    kind: 'object',
+    scope: 'release',
+    path: 'characters/progression.json',
+    module: 'character',
+    typeName: 'CharacterProgression',
+    method: 'fetchCharacterProgression',
+    dictionaries: ['.maxLevels', '.costs'],
+    doc: 'Fetch the level cap per ascension, the stat scale of every level state and the level costs per rarity.',
   },
   {
     kind: 'entities',
@@ -420,19 +532,129 @@ export const TARGETS: readonly Target[] = [
   },
   {
     kind: 'entities',
+    scope: 'release',
     path: 'attributes',
     module: 'attribute',
     typeName: 'Attribute',
     method: 'fetchAttribute',
-    doc: 'Fetch one attribute, with its label, icon, scaling and panel placement.',
+    doc: 'Fetch one attribute, with its label, icon, limits, modifiers and panel placement.',
   },
   {
     kind: 'list',
+    scope: 'release',
     path: 'attributes/index.json',
     module: 'attribute',
     typeName: 'AttributeSummary',
     method: 'fetchAttributeIndex',
-    doc: 'Fetch the attribute summaries: engine name, label and scaling.',
+    doc: 'Fetch the attribute summaries: engine name, label, icon and scaling.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'attributes/panels.json',
+    module: 'attribute',
+    typeName: 'AttributePanel',
+    method: 'fetchAttributePanels',
+    doc: 'Fetch the stat panels of the game, with the attributes each one lists in group and order.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'unlock_conditions',
+    module: 'unlock',
+    typeName: 'UnlockCondition',
+    method: 'fetchUnlockCondition',
+    doc: 'Fetch one unlock condition, with its descriptions and the events that meet it.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'unlock_conditions/index.json',
+    module: 'unlock',
+    typeName: 'UnlockConditionSummary',
+    method: 'fetchUnlockConditionIndex',
+    doc: 'Fetch the unlock condition summaries: how the events combine and the locked text.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'unlock_conditions/features.json',
+    module: 'unlock',
+    typeName: 'UnlockFeature',
+    method: 'fetchUnlockFeatures',
+    doc: 'Fetch the systems and abilities that unlock with progress, with the events each one needs.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'unlock_conditions/events.json',
+    module: 'unlock',
+    typeName: 'UnlockEvent',
+    method: 'fetchUnlockEvents',
+    doc: 'Fetch the progress events, with the conditions that use each one.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'buffs',
+    module: 'buff',
+    typeName: 'Buff',
+    method: 'fetchBuff',
+    doc: 'Fetch one entry of the buff bar, with its icon and the buffs that show it.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'buffs/index.json',
+    module: 'buff',
+    typeName: 'BuffSummary',
+    method: 'fetchBuffIndex',
+    doc: 'Fetch the buff bar entries: icon, colour and the buffs that show each one.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'buffs/annotations.json',
+    module: 'buff',
+    typeName: 'Annotation',
+    method: 'fetchAnnotations',
+    doc: 'Fetch the terms the game explains in a popup.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'buffs/elementAbnormalities.json',
+    module: 'buff',
+    typeName: 'ElementAbnormality',
+    method: 'fetchElementAbnormalities',
+    doc: 'Fetch the Resonance effect of every Reactor attribute, with the terms it refers to.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'affixes',
+    module: 'affix',
+    typeName: 'Affix',
+    method: 'fetchAffix',
+    doc: 'Fetch one affix, with the trigger, conditions and behaviours of its atoms.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'affixes/index.json',
+    module: 'affix',
+    typeName: 'AffixSummary',
+    method: 'fetchAffixIndex',
+    doc: 'Fetch the affix summaries.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'affixes/actions.json',
+    module: 'affix',
+    typeName: 'AffixAction',
+    method: 'fetchAffixActions',
+    doc: 'Fetch the names of the action codes that affix expressions use.',
   },
   {
     kind: 'object',
@@ -494,6 +716,10 @@ export const TARGETS: readonly Target[] = [
  * Keyed by `<OwningTypeName>.<propertyName>`.
  */
 export const TYPE_NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  'CharacterLinksMain.malePlayer': 'CharacterLinksPair',
+  'CharacterLinksMain.otherwise': 'CharacterLinksPair',
+  'AttributeModifiers.add': 'AttributeModifier',
+  'AttributeModifiers.multi': 'AttributeModifier',
   'Implement.main_attributes': 'ImplementAttribute',
   'ImplementAttributeGroup.main_attributes': 'ImplementAttributeTemplate',
   'ImplementSet.bonuses': 'ImplementSetBonus',
@@ -514,35 +740,102 @@ export const PROP_TYPES: Readonly<Record<string, string>> = {
  * Keyed by `<TypeName>.<propertyName>`.
  */
 export const PROP_NOTES: Readonly<Record<string, string>> = {
-  'Character.playable':
-    'Whether the character belongs on the roster; most entries in the group do not.',
-  'Character.main_character': 'Whether this is one of the two Detective protagonists.',
-  'CharacterSkill.description_values':
-    'Values substituted into the `{0}`-style placeholders of `description`.',
-  'CharacterSkillDetail.format': 'printf-style format string for every entry of `values`.',
-  'CharacterLevelCurve.scale_max_hp':
-    'Permyriad multiplier on `base_attributes.MAXHP`, at the highest ascension the level allows.',
-  'CharacterLevelCurve.scale_attack':
-    'Permyriad multiplier on `base_attributes.ATK`, at the highest ascension the level allows.',
-  'CharacterLevelCurve.scale_defence':
-    'Permyriad multiplier on `base_attributes.DEF`, at the highest ascension the level allows.',
+  'Character.displayable':
+    'Whether the game shows the character on its roster. Hidden ones are story and system entries.',
+  'Character.mainCharacter': 'Whether this is one of the two Detective protagonists.',
+  'Character.title': 'Empty for a character without a title.',
+  'Character.signatureMotiveId': 'The Motive this character is the signature holder of.',
+  'Character.affinity': 'Null for a character without an affinity profile.',
+  'Character.defaultSkinId': "Can name another character's skin, as the hidden characters do.",
+  'CharacterSummary.displayable':
+    'Whether the game shows the character on its roster. Hidden ones are story and system entries.',
+  'CharacterSummary.mainCharacter': 'Whether this is one of the two Detective protagonists.',
+  'CharacterSummary.detail': 'Path of the character document, relative to the release root.',
+  'CharacterLevelCurve.ascension':
+    'Ascension the state belongs to. A level with an ascension appears before and after it.',
+  'CharacterLevelCurve.maxHp': 'Value before the game rounds it down for display.',
+  'CharacterLevelCurve.attack': 'Value before the game rounds it down for display.',
+  'CharacterLevelCurve.defence': 'Value before the game rounds it down for display.',
+  'CharacterLevelCost.experience': 'Experience from this level to the next one.',
+  'CharacterAscension.level': 'Ascension the character has before paying.',
+  'CharacterAscension.maxLevel': 'Level cap at that ascension.',
+  'CharacterSkill.description': 'Resolved text. The values are already filled in.',
+  'CharacterSkill.initialLevel': 'The level shown is this plus the node level of an upgrade.',
+  'CharacterSkillDetail.values': 'One formatted value per skill level.',
+  'CharacterSkillUpgradeCost.requiredAscension': 'Ascension the upgrade needs, 0 for none.',
+  'CharacterAffinity.socialIdentity':
+    "The profile columns are misnamed at the source; these keys follow the game's own labels.",
+  'CharacterAffinityIntel.unlockLevel': 'Trust level that reveals this entry.',
+  'CharacterAffinityIntel.icon': 'Only a relationship entry has one.',
+  'CharacterAffinityVoiceLine.unlockLevel': 'Trust level that unlocks this quote.',
+  'CharacterAffinityVoiceLine.voiceId':
+    "The line's `VoiceID`, shared by the characters that speak the same line.",
+  'CharacterAffinityVoiceLineAudio.wwiseId': 'Row of the audio table the line plays.',
+  'CharacterAffinityVoiceLineAudio.languages': 'Only the voice languages that have a recording.',
+  'CharacterAffinityPreferredGift.preferredValue':
+    'Trust the gift gives this character, the bonus included.',
+  'CharacterProgression.maxLevels': 'Level cap by ascension.',
+  'CharacterProgression.scales':
+    'Stat scale of every level state, in units of 0.0001 of the base attribute.',
+  'CharacterProgression.costs': 'Level costs by rarity value.',
+  'CharacterLinks.byDefaultSkin': 'Character ids by the skin they wear by default.',
+  'CharacterLinks.byElement': 'Character ids by Reactor attribute id.',
+  'CharacterLinks.byBattlePosition': 'Character ids by combat style id.',
+  'Attribute.name': "The attribute's engine name, the key other documents refer to it by.",
+  'Attribute.label': 'Null for an attribute the game never shows.',
   'Attribute.permyriad':
     'Whether the raw value is a permyriad percentage rather than a flat number.',
+  'Attribute.display': 'Panels that list this attribute, with its group and order inside each.',
+  'Attribute.modifiers':
+    'The two bonuses the game derives from an attribute, null when it shows no label for one.',
+  'AttributeModifiers.add': 'The flat bonus, named `<attribute>_Add`.',
+  'AttributeModifiers.multi': 'The ratio bonus, named `<attribute>_Multi`. Always a percentage.',
+  'AttributeSummary.label': 'Null for an attribute the game never shows.',
   'AttributeSummary.permyriad':
     'Whether the raw value is a permyriad percentage rather than a flat number.',
-  'Attribute.display': 'Panels this attribute appears on, with its group and order inside each.',
+  'AttributeSummary.detail': 'Path of the attribute document, relative to the release root.',
+  'AttributePanel.panel': 'Screen of the game the panel belongs to, such as `CharacterTotal`.',
+  'AttributePanelGroupAttribute.name':
+    'Engine name of the attribute, or of one of its two modifiers.',
+  'AttributePanelGroupAttribute.attributeId': 'The attribute, also for a modifier of it.',
+  'UnlockCondition.type': 'Whether every event has to be met (`UnlockAnd`) or any (`UnlockOr`).',
+  'UnlockCondition.lockedDescription': 'What the game shows while the condition is not met.',
+  'UnlockCondition.unlockedDescription': 'What the game shows when the condition is met.',
+  'UnlockConditionSummary.type':
+    'Whether every event has to be met (`UnlockAnd`) or any (`UnlockOr`).',
+  'UnlockConditionSummary.lockedDescription': 'What the game shows while the condition is not met.',
+  'UnlockConditionSummary.detail': 'Path of the condition document, relative to the release root.',
+  'UnlockFeature.name': 'Can miss locales: two names exist in Simplified Chinese only.',
+  'UnlockFeature.title': 'Heading of the small unlock notice.',
+  'UnlockFeature.unlockedDescription': 'Blank for every feature of this build that has one.',
+  'UnlockFeature.system': 'Null for a feature that is not a system of its own.',
+  'UnlockFeature.popup': 'How the game announces the feature, `Unlock_None` for not at all.',
+  'UnlockFeature.conditions': 'Every one of them has to be met.',
+  'UnlockEvent.arguments': 'Ids and limits as the event type reads them, left as text.',
+  'UnlockEvent.conditionIds': 'Empty for an event no unlock condition uses.',
+  'Buff.id': 'The `BuffEffectID` of the buffs that show this entry.',
+  'Buff.beneficial': 'Whether the arrow beside the icon points up.',
+  'Buff.gameplay': 'Every buff and level that shows this entry. Empty when none does.',
+  'BuffGameplay.duration': 'Milliseconds. The buff bar shows -1 without a countdown.',
+  'BuffGameplay.tickInterval': 'Milliseconds, as configured.',
+  'BuffGameplay.tag': 'Buffs with the same tag replace each other by `tagPriority`. 0 for none.',
+  'BuffGameplayAttributeChange.modifier':
+    'Null changes the attribute itself, `Add` adds a flat bonus, `Multi` a ratio in units of 0.0001.',
+  'BuffSummary.id': 'The `BuffEffectID` of the buffs that show this entry.',
+  'BuffSummary.buffIds': 'Buffs that show this entry.',
+  'BuffSummary.detail': 'Path of the buff document, relative to the release root.',
+  'Annotation.name': 'Null for an entry that is empty in the game data.',
+  'ElementAbnormality.id': 'Reactor attribute id for 1 to 7. 8 is the effect of three mixed ones.',
+  'AffixAtom.trigger':
+    "Expression in the game's own syntax. Name its codes through `affixes/actions.json`.",
+  'AffixAtom.chain': 'Up to five conditions, each with the behaviour it leads to.',
+  'AffixSummary.atoms': 'Number of atoms.',
+  'AffixSummary.detail': 'Path of the affix document, relative to the release root.',
+  'AffixAction.name': 'Native class of the action.',
+  'AffixAction.kind': '`function`, `trigger`, `condition` or `behaviour`.',
   'WorldMap.projection': 'Conversion from world coordinates to pixels on the full map.',
   'PatrolMarker.reward_group_id':
     "Reward group of the marker's battlefield, resolved through `map/battlefield_rewards.json`.",
-  'CharacterAffinity.social_identity':
-    "The profile columns are misnamed at the source; these keys follow the game's own labels.",
-  'Character.signature_motive_id': 'The Motive this character is the signature holder of.',
-  'Character.models': 'Exported 3D models of this character, the `Default` skin first.',
-  'CharacterModel.path': 'File server path of the `.glb`, ready for `assetUrl()`.',
-  'CharacterModel.size': 'Size of the `.glb` in bytes.',
-  'CharacterModel.animations': "Names of the glTF animations, the game's own `AN_*` sequences.",
-  'CharacterAffinityIntel.unlock_level': 'Trust level that reveals this entry.',
-  'CharacterAffinityVoiceLine.unlock_level': 'Trust level that unlocks this quote.',
   'Epiphany.level': 'Level the copy drops at; an Epiphany is never levelled up.',
   'EpiphanySummary.level': 'Level the copy drops at; an Epiphany is never levelled up.',
   'EpiphanySubAttribute.upgrades':

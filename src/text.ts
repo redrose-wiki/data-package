@@ -1,6 +1,12 @@
 import { DEFAULT_LOCALE } from './constants.js';
 
-import type { Locale, LocalizedText } from './types/shared.js';
+import type {
+  Locale,
+  LocalizedRichText,
+  LocalizedSeries,
+  LocalizedText,
+  RichText,
+} from './types/shared.js';
 
 /** A parsed span of game rich text. */
 export type GameTextNode =
@@ -22,6 +28,72 @@ export function localize(text: LocalizedText | null | undefined, locale: string)
   if (!text) return '';
 
   return text[locale as Locale] ?? text[DEFAULT_LOCALE] ?? Object.values(text)[0] ?? '';
+}
+
+/**
+ * Pick the tokens of a localized rich text for the active locale.
+ *
+ * Falls back like `localize()`. Text of an Ashley release needs no value
+ * substitution: the dump already filled the values in.
+ */
+export function localizeRich(text: LocalizedRichText | null | undefined, locale: string): RichText {
+  if (!text) return [];
+
+  return text[locale as Locale] ?? text[DEFAULT_LOCALE] ?? Object.values(text)[0] ?? [];
+}
+
+/**
+ * Pick the strings of a localized series for the active locale.
+ */
+export function localizeSeries(
+  series: LocalizedSeries | null | undefined,
+  locale: string,
+): readonly string[] {
+  if (!series) return [];
+
+  return series[locale as Locale] ?? series[DEFAULT_LOCALE] ?? Object.values(series)[0] ?? [];
+}
+
+/** How `plainText()` resolves the tokens that depend on the player. */
+export interface PlainTextOptions {
+  /**
+   * Gender picked for gendered text. The other one is used when the text has
+   * no variant for it.
+   *
+   * @defaultValue `'male'`, as `stripGameText()` does.
+   */
+  gender?: 'male' | 'female';
+
+  /**
+   * Text put where the game inserts a runtime value, such as the player's name.
+   *
+   * @defaultValue An empty string.
+   */
+  input?: string;
+}
+
+/**
+ * Reduce resolved game text to plain text, for meta tags, search and sorting.
+ */
+export function plainText(tokens: RichText, options: PlainTextOptions = {}): string {
+  const gender = options.gender ?? 'male';
+  const other = gender === 'male' ? 'female' : 'male';
+
+  const flatten = (nodes: RichText): string =>
+    nodes
+      .map((token) => {
+        if (typeof token === 'string') return token;
+        if (token.type === 'style') return flatten(token.content);
+        if (token.type === 'gender') {
+          return flatten(token[gender] ?? token[other] ?? token.neuter ?? []);
+        }
+        if (token.type === 'input') return options.input ?? '';
+
+        return '';
+      })
+      .join('');
+
+  return flatten(tokens);
 }
 
 /**

@@ -8,6 +8,7 @@ import { format, resolveConfig } from 'prettier';
 import {
   CLIENT_FILE,
   DEFAULT_DATA_DIR,
+  DEFAULT_RELEASE_DIR,
   GROUPED_ROOT,
   PROP_NOTES,
   PROP_TYPES,
@@ -126,6 +127,7 @@ async function prepare(
 
       schemas.push(
         prepareSchema(typeName, `One entry of \`${GROUPED_ROOT}/${path}\`.`, records, taken, {
+          scope: target.scope,
           omit: target.omit,
         }),
       );
@@ -166,6 +168,7 @@ async function prepare(
         : `The \`${base}\` config.`;
 
   const schema = prepareSchema(target.typeName, origin, records, taken, {
+    scope: target.scope,
     dictionaries: target.kind === 'object' ? target.dictionaries : undefined,
     omit: target.omit,
   });
@@ -200,16 +203,26 @@ async function main(): Promise<void> {
     options: {
       remote: { type: 'boolean', default: false },
       data: { type: 'string', default: DEFAULT_DATA_DIR },
+      release: { type: 'string', default: DEFAULT_RELEASE_DIR },
     },
   });
 
-  const source: DataSource = values.remote ? new RemoteSource() : new LocalSource(values.data!);
-  console.log(`Reading ${source.origin}\n`);
+  if (!values.remote && !values.data) {
+    throw new Error('Pass --data <dir> or --remote for the groups read from Red Rose Files.');
+  }
+  if (!values.release) {
+    throw new Error('Pass --release <dir>, the data/ directory of an Ashley run.');
+  }
+
+  const legacy: DataSource = values.remote ? new RemoteSource() : new LocalSource(values.data!);
+  const release: DataSource = new LocalSource(values.release);
+  console.log(`Reading ${legacy.origin}\nReading ${release.origin}\n`);
 
   const taken = new Set<string>();
   const prepared: PreparedTarget[] = [];
 
   for (const target of TARGETS) {
+    const source = target.scope === 'release' ? release : legacy;
     const result = await prepare(source, target, taken);
     prepared.push(result);
 

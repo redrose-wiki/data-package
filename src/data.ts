@@ -6,8 +6,17 @@ import { FILES_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
 import type { AchievementGroup, AchievementSummary } from './types/achievement.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
-import type { Attribute, AttributeSummary } from './types/attribute.js';
-import type { BattlePosition, IdentitySummary } from './types/shared.js';
+import type { Affix, AffixAction, AffixSummary } from './types/affix.js';
+import type { Annotation, Buff, BuffSummary, ElementAbnormality } from './types/buff.js';
+import type { Attribute, AttributePanel, AttributeSummary } from './types/attribute.js';
+import type {
+  BattlePosition,
+  Character,
+  CharacterLinks,
+  CharacterProgression,
+  CharacterSummary,
+  Element,
+} from './types/character.js';
 import type {
   BattlefieldRewardGroup,
   MarkerLayerName,
@@ -21,11 +30,11 @@ import type {
   CatalystRecommendation,
   CatalystSummary,
 } from './types/catalyst.js';
-import type { Character, CharacterSummary, Element } from './types/character.js';
 import type { Enums } from './types/enums.js';
 import type { Exposure, Monster } from './types/monster.js';
 import type { Feature } from './types/guide.js';
 import type { Food, FoodSummary } from './types/food.js';
+import type { IdentitySummary } from './types/shared.js';
 import type {
   Implement,
   ImplementAttributeGroup,
@@ -44,49 +53,77 @@ import type {
   SilvercraftLadderStep,
   SilvercraftSummary,
 } from './types/silvercraft.js';
+import type {
+  UnlockCondition,
+  UnlockConditionSummary,
+  UnlockEvent,
+  UnlockFeature,
+} from './types/unlock.js';
 
 /**
  * Options accepted by the {@link DataClient} constructor.
  */
 export interface DataClientOptions extends DataCacheOptions {
   /**
-   * Origin of the file server the configs are fetched from.
+   * Origin of the file server the groups not yet in a release are fetched from.
    *
    * @defaultValue The `FILES_SERVER_URL` environment variable when set, and
    * the public Red Rose Files origin otherwise.
    */
   baseUrl?: string;
+
+  /**
+   * URL of the Ashley release the migrated groups are fetched from: the
+   * directory that holds `grouped/`, `images/` and `audio/`.
+   *
+   * @defaultValue The `DATA_RELEASE_URL` environment variable. No release is
+   * published yet, so there is no public default, and a method that reads the
+   * release throws without one.
+   */
+  releaseUrl?: string;
 }
 
 /**
  * Typed, cached access to the dumped game data.
  *
- * Every method fetches one config off Red Rose Files and keeps it in memory
- * until its entry expires, so repeated loads within a request and across
- * requests cost nothing. Overlapping fetches of the same config share a
- * single round trip.
+ * Every method fetches one config and keeps it in memory until its entry
+ * expires, so repeated loads within a request and across requests cost
+ * nothing. Overlapping fetches of the same config share a single round trip.
+ *
+ * Characters are read from an Ashley release. Every other group is still read
+ * from Red Rose Files, in its previous shape.
  *
  * @example
  * ```ts
  * const roster = await data.fetchCharacterIndex();
  * const ashley = await data.fetchCharacter(1501);
+ * const portrait = data.mediaUrl(ashley.images.portrait?.file);
  * ```
  */
 export class DataClient {
   readonly #files: FilesServer;
 
+  readonly #release: FilesServer | undefined;
+
   readonly #cache: DataCache;
 
   constructor(options: DataClientOptions = {}) {
     const baseUrl = options.baseUrl ?? process.env.FILES_SERVER_URL ?? FILES_SERVER_URL;
+    const releaseUrl = options.releaseUrl ?? process.env.DATA_RELEASE_URL;
 
     this.#files = new FilesServer(baseUrl);
+    this.#release = releaseUrl ? new FilesServer(releaseUrl, '') : undefined;
     this.#cache = new DataCache(options);
   }
 
-  /** Origin every config is fetched from. */
+  /** Origin the groups not yet in a release are fetched from. */
   get baseUrl(): string {
     return this.#files.baseUrl;
+  }
+
+  /** URL of the release the migrated groups are fetched from, when one is configured. */
+  get releaseUrl(): string | undefined {
+    return this.#release?.baseUrl;
   }
 
   /** Number of configs currently held in memory. */
@@ -94,33 +131,73 @@ export class DataClient {
     return this.#cache.size;
   }
 
-  /** Drop every cached config, so the next fetch hits the file server again. */
+  /** Drop every cached config, so the next fetch hits the servers again. */
   clear(): void {
     this.#cache.clear();
+  }
+
+  /**
+   * Build the URL of an image or a recording of the release.
+   *
+   * @param file The `file` of a `GameImage` or a `VoiceClip`.
+   * @throws {Error} When no release URL is configured.
+   */
+  mediaUrl(file: string): string;
+  mediaUrl(file: string | null | undefined): string | undefined;
+  mediaUrl(file: string | null | undefined): string | undefined {
+    if (!file) return undefined;
+
+    return this.#releaseServer().url(file);
   }
 
   #load<T>(path: string, options?: LoadOptions): Promise<T> {
     return this.#cache.load(path, () => this.#files.getJson<T>(path), options);
   }
 
-  /** Fetch one character, with skills, talents, ascension and level curve. */
+  async #loadRelease<T>(path: string, options?: LoadOptions): Promise<T> {
+    const release = this.#releaseServer();
+
+    return this.#cache.load(`release:${path}`, () => release.getJson<T>(path), options);
+  }
+
+  #releaseServer(): FilesServer {
+    if (!this.#release) {
+      throw new Error(
+        'No release URL is configured. Set DATA_RELEASE_URL or pass releaseUrl to DataClient.',
+      );
+    }
+
+    return this.#release;
+  }
+
+  /** Fetch one character, with skills, talents, ascension, level curve, affinity and skins. */
   fetchCharacter(id: number, options?: LoadOptions): Promise<Character> {
-    return this.#load(`grouped/characters/${id}.json`, options);
+    return this.#loadRelease(`grouped/characters/${id}.json`, options);
   }
 
-  /** Fetch the character roster summaries, everything the list page needs. */
+  /** Fetch the character summaries, everything the list page needs. */
   fetchCharacterIndex(options?: LoadOptions): Promise<readonly CharacterSummary[]> {
-    return this.#load('grouped/characters/index.json', options);
+    return this.#loadRelease('grouped/characters/index.json', options);
   }
 
-  /** Fetch the five combat roles, with their icons and descriptions. */
+  /** Fetch every combat style, with its icon and description. */
   fetchBattlePositions(options?: LoadOptions): Promise<readonly BattlePosition[]> {
-    return this.#load('grouped/characters/battle_positions.json', options);
+    return this.#loadRelease('grouped/characters/battlePositions.json', options);
   }
 
   /** Fetch every Reactor attribute, with its color, icons and description. */
   fetchElements(options?: LoadOptions): Promise<readonly Element[]> {
-    return this.#load('grouped/characters/elements.json', options);
+    return this.#loadRelease('grouped/characters/elements.json', options);
+  }
+
+  /** Fetch the protagonist pair and the character ids by default skin, Reactor and combat style. */
+  fetchCharacterLinks(options?: LoadOptions): Promise<CharacterLinks> {
+    return this.#loadRelease('grouped/characters/links.json', options);
+  }
+
+  /** Fetch the level cap per ascension, the stat scale of every level state and the level costs per rarity. */
+  fetchCharacterProgression(options?: LoadOptions): Promise<CharacterProgression> {
+    return this.#loadRelease('grouped/characters/progression.json', options);
   }
 
   /** Fetch one item, with its descriptions and usage information. */
@@ -282,14 +359,74 @@ export class DataClient {
     return this.#load('grouped/monsters/exposures.json', options);
   }
 
-  /** Fetch one attribute, with its label, icon, scaling and panel placement. */
+  /** Fetch one attribute, with its label, icon, limits, modifiers and panel placement. */
   fetchAttribute(id: number, options?: LoadOptions): Promise<Attribute> {
-    return this.#load(`grouped/attributes/${id}.json`, options);
+    return this.#loadRelease(`grouped/attributes/${id}.json`, options);
   }
 
-  /** Fetch the attribute summaries: engine name, label and scaling. */
+  /** Fetch the attribute summaries: engine name, label, icon and scaling. */
   fetchAttributeIndex(options?: LoadOptions): Promise<readonly AttributeSummary[]> {
-    return this.#load('grouped/attributes/index.json', options);
+    return this.#loadRelease('grouped/attributes/index.json', options);
+  }
+
+  /** Fetch the stat panels of the game, with the attributes each one lists in group and order. */
+  fetchAttributePanels(options?: LoadOptions): Promise<readonly AttributePanel[]> {
+    return this.#loadRelease('grouped/attributes/panels.json', options);
+  }
+
+  /** Fetch one unlock condition, with its descriptions and the events that meet it. */
+  fetchUnlockCondition(id: number, options?: LoadOptions): Promise<UnlockCondition> {
+    return this.#loadRelease(`grouped/unlock_conditions/${id}.json`, options);
+  }
+
+  /** Fetch the unlock condition summaries: how the events combine and the locked text. */
+  fetchUnlockConditionIndex(options?: LoadOptions): Promise<readonly UnlockConditionSummary[]> {
+    return this.#loadRelease('grouped/unlock_conditions/index.json', options);
+  }
+
+  /** Fetch the systems and abilities that unlock with progress, with the events each one needs. */
+  fetchUnlockFeatures(options?: LoadOptions): Promise<readonly UnlockFeature[]> {
+    return this.#loadRelease('grouped/unlock_conditions/features.json', options);
+  }
+
+  /** Fetch the progress events, with the conditions that use each one. */
+  fetchUnlockEvents(options?: LoadOptions): Promise<readonly UnlockEvent[]> {
+    return this.#loadRelease('grouped/unlock_conditions/events.json', options);
+  }
+
+  /** Fetch one entry of the buff bar, with its icon and the buffs that show it. */
+  fetchBuff(id: number, options?: LoadOptions): Promise<Buff> {
+    return this.#loadRelease(`grouped/buffs/${id}.json`, options);
+  }
+
+  /** Fetch the buff bar entries: icon, colour and the buffs that show each one. */
+  fetchBuffIndex(options?: LoadOptions): Promise<readonly BuffSummary[]> {
+    return this.#loadRelease('grouped/buffs/index.json', options);
+  }
+
+  /** Fetch the terms the game explains in a popup. */
+  fetchAnnotations(options?: LoadOptions): Promise<readonly Annotation[]> {
+    return this.#loadRelease('grouped/buffs/annotations.json', options);
+  }
+
+  /** Fetch the Resonance effect of every Reactor attribute, with the terms it refers to. */
+  fetchElementAbnormalities(options?: LoadOptions): Promise<readonly ElementAbnormality[]> {
+    return this.#loadRelease('grouped/buffs/elementAbnormalities.json', options);
+  }
+
+  /** Fetch one affix, with the trigger, conditions and behaviours of its atoms. */
+  fetchAffix(id: number, options?: LoadOptions): Promise<Affix> {
+    return this.#loadRelease(`grouped/affixes/${id}.json`, options);
+  }
+
+  /** Fetch the affix summaries. */
+  fetchAffixIndex(options?: LoadOptions): Promise<readonly AffixSummary[]> {
+    return this.#loadRelease('grouped/affixes/index.json', options);
+  }
+
+  /** Fetch the names of the action codes that affix expressions use. */
+  fetchAffixActions(options?: LoadOptions): Promise<readonly AffixAction[]> {
+    return this.#loadRelease('grouped/affixes/actions.json', options);
   }
 
   /** Fetch the world map projection, tiles and regions. */

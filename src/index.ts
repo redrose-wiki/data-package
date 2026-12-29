@@ -8,8 +8,11 @@ export type { GameIcon } from './asset.js';
 export {
   formatGameValue,
   localize,
+  localizeRich,
+  localizeSeries,
   parseGameText,
+  plainText,
   stripGameText,
   substituteValues,
 } from './text.js';
-export type { GameTextNode } from './text.js';
+export type { GameTextNode, PlainTextOptions } from './text.js';

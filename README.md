@@ -2,7 +2,7 @@
 
 Typed, cached client for the Silver Palace game data behind [Red Rose Wiki](https://redrose.wiki).
 
-The types and the client are generated from the dumped configs, served on [Red Rose Files](https://files.redrose.wiki).
+The types and the client are generated from the dumped configs. Characters and attributes are read from an [Ashley](https://git.nekolab.app/redrose/ashley-dumper) release. Every other group is still read from [Red Rose Files](https://files.redrose.wiki), in its previous shape, until its turn comes.
 
 ## Installation
 
@@ -35,13 +35,46 @@ const roster = await data.fetchCharacterIndex();
 const ashley = await data.fetchCharacter(1501);
 ```
 
-`data` is a shared `DataClient` reading `FILES_SERVER_URL` from the environment, falling back to the public origin. Construct your own for a different origin or cache policy:
+`data` is a shared `DataClient` reading `FILES_SERVER_URL` and `DATA_RELEASE_URL` from the environment. Construct your own for another origin or cache policy:
 
 ```ts
 import { DataClient } from '@redrose-wiki/data/server';
 
-const client = new DataClient({ baseUrl: 'http://localhost:5244', ttlMs: 60_000 });
+const client = new DataClient({
+  baseUrl: 'http://localhost:5244',
+  releaseUrl: 'http://localhost:8765',
+  ttlMs: 60_000,
+});
 ```
+
+### Releases
+
+`releaseUrl` is the directory of an Ashley release that holds `grouped/`, `images/` and `audio/`. No release is published yet, so there is no default: without one, the methods of these groups reject and `mediaUrl()` throws. To work on one locally, serve the `data/` directory of a run and point `DATA_RELEASE_URL` at it.
+
+A release document differs from the older ones:
+
+|                  | Red Rose Files                                                                                                | Release                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Property names   | `snake_case`                                                                                                  | `camelCase`                                                                                                 |
+| Locales          | `en`, `zh`, `zhtw`, `ja`, `ko`                                                                                | Those and `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`                                                          |
+| Names            | `LocalizedText`, read with `localize()`                                                                       | The same                                                                                                    |
+| Descriptions     | `LocalizedText` with game markup and `{0}` placeholders, read with `parseGameText()` and `substituteValues()` | `LocalizedRichText`: tokens with the values already filled in, read with `localizeRich()` and `plainText()` |
+| Values per level | A format string and raw values                                                                                | `LocalizedSeries`, read with `localizeSeries()`                                                             |
+| Images           | A path for `assetUrl()`                                                                                       | A `GameImage` with `file`, `width` and `height`, for `data.mediaUrl()`                                      |
+| Voice            | `path` and `duration`                                                                                         | A `VoiceTake` with `file`, `duration` and the recording for a male or female player where it differs        |
+
+```ts
+import { localize, localizeRich, plainText } from '@redrose-wiki/data';
+import { data } from '@redrose-wiki/data/server';
+
+const ashley = await data.fetchCharacter(1501);
+
+const name = localize(ashley.name, 'ru');
+const title = plainText(localizeRich(ashley.title, 'ru'));
+const portrait = data.mediaUrl(ashley.images.portrait?.file);
+```
+
+`mediaUrl()` needs the release URL, which only the server knows. Resolve the URLs in a loader and pass them on.
 
 Every method takes `{ force: true }` to bypass the cache, and failed requests throw `DataHttpError` carrying `url`, `status` and `notFound`.
 
@@ -49,11 +82,12 @@ Every method takes `{ force: true }` to bypass the cache, and failed requests th
 
 | Export                                                   | Entry     | Purpose                                                     |
 | -------------------------------------------------------- | --------- | ----------------------------------------------------------- |
-| `DataClient`, `data`                                     | `/server` | Typed, cached access to every grouped config                |
+| `DataClient`, `data`                                     | `/server` | Typed, cached access to every grouped config, `mediaUrl()`  |
 | `FilesServer`, `DataHttpError`                           | `/server` | JSON transport and its error type                           |
 | `DataCache`                                              | `/server` | TTL cache with in-flight deduplication                      |
 | `assetUrl`, `gameIcon`                                   | root      | Public URLs of dumped assets and inline game glyphs         |
 | `localize`, `substituteValues`                           | root      | Localized strings and `{0}`-style placeholders              |
+| `localizeRich`, `localizeSeries`, `plainText`            | root      | Resolved text of a release, as tokens and as plain text     |
 | `parseGameText`, `stripGameText`, `formatGameValue`      | root      | Game rich text, as nodes, as plain text, and printf formats |
 | `FILES_SERVER_URL`, `LOCALES`, `DEFAULT_LOCALE`          | root      | Constants the data is keyed by                              |
 | Every config type (`Character`, `Item`, `WorldMap`, ...) | root      | Type-only, generated from the dump                          |
@@ -78,9 +112,11 @@ pnpm build
 `src/types/` (except `shared.ts`) and `src/data.ts` are generated from the dumped configs and must never be edited by hand:
 
 ```sh
-pnpm generate -- --data <dir>      # or SP_DUMPER_OUTPUT=<dir>
-pnpm generate -- --remote          # read the file server instead of a local dump
+pnpm generate -- --data <dir> --release <dir>   # or SP_DUMPER_OUTPUT and ASHLEY_RELEASE
+pnpm generate -- --remote --release <dir>       # read the file server instead of a local dump
 ```
+
+`--data` is the sp-dumper output behind Red Rose Files. `--release` is the `data/` directory of an Ashley run, and is always read locally. A target with `scope: 'release'` in the config is read from the release.
 
 Which configs are read, which properties are omitted and which shapes are hand-written is defined in `scripts/generate/config.ts`.
 

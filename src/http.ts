@@ -1,5 +1,5 @@
 /**
- * Thrown when Red Rose Files rejects a request or answers with something
+ * Thrown when a data server rejects a request or answers with something
  * other than JSON.
  */
 export class DataHttpError extends Error {
@@ -25,14 +25,22 @@ export class DataHttpError extends Error {
 }
 
 /**
- * Minimal JSON client for the Red Rose Files server.
+ * Minimal JSON client for Red Rose Files or for an Ashley release.
  */
 export class FilesServer {
   /** Origin of the file server, without a trailing slash. */
   readonly baseUrl: string;
 
-  constructor(baseUrl: string) {
+  readonly #root: string;
+
+  /**
+   * @param baseUrl Origin of the server.
+   * @param root Path the files are served under. Red Rose Files serves them
+   * under `/d`. An Ashley release is served from its own root, so pass `''`.
+   */
+  constructor(baseUrl: string, root = '/d') {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.#root = root;
   }
 
   /**
@@ -41,7 +49,7 @@ export class FilesServer {
    * @param path Path under the served root, without a leading slash.
    */
   url(path: string): string {
-    return `${this.baseUrl}/d/${path}`;
+    return `${this.baseUrl}${this.#root}/${path}`;
   }
 
   /**
