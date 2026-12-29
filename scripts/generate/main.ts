@@ -169,7 +169,7 @@ async function prepare(
 
   const schema = prepareSchema(target.typeName, origin, records, taken, {
     scope: target.scope,
-    dictionaries: target.kind === 'object' ? target.dictionaries : undefined,
+    dictionaries: 'dictionaries' in target ? target.dictionaries : undefined,
     omit: target.omit,
   });
 

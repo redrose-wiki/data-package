@@ -5,6 +5,7 @@ export type * from './character.js';
 export type * from './item.js';
 export type * from './food.js';
 export type * from './motive.js';
+export type * from './equipment.js';
 export type * from './epiphany.js';
 export type * from './implement.js';
 export type * from './catalyst.js';

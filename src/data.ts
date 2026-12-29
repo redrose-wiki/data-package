@@ -31,6 +31,7 @@ import type {
   CatalystSummary,
 } from './types/catalyst.js';
 import type { Enums } from './types/enums.js';
+import type { Equipment, EquipmentSummary } from './types/equipment.js';
 import type { Exposure, Monster } from './types/monster.js';
 import type { Feature } from './types/guide.js';
 import type { Food, FoodSummary } from './types/food.js';
@@ -45,7 +46,7 @@ import type {
 } from './types/implement.js';
 import type { Item, ItemSummary, ItemType } from './types/item.js';
 import type { Meta } from './types/meta.js';
-import type { Motive, MotiveSummary } from './types/motive.js';
+import type { Motive, MotiveProgression, MotiveSummary } from './types/motive.js';
 import type { Recipe, RecipeSummary, RecipeType } from './types/recipe.js';
 import type {
   Silvercraft,
@@ -226,29 +227,44 @@ export class DataClient {
     return this.#loadRelease('grouped/food/index.json', options);
   }
 
-  /** Fetch one motive, with its effects and progression. */
+  /** Fetch one motive, with its effect per tier, level curve and ascension costs. */
   fetchMotive(id: number, options?: LoadOptions): Promise<Motive> {
-    return this.#load(`grouped/motives/${id}.json`, options);
+    return this.#loadRelease(`grouped/motives/${id}.json`, options);
   }
 
   /** Fetch the motive summaries. */
   fetchMotiveIndex(options?: LoadOptions): Promise<readonly MotiveSummary[]> {
-    return this.#load('grouped/motives/index.json', options);
+    return this.#loadRelease('grouped/motives/index.json', options);
   }
 
-  /** Fetch one Epiphany, with its Epiphany Effect, stat track and Addendum lore. */
+  /** Fetch the level cap per ascension and the stat scale of every level state. */
+  fetchMotiveProgression(options?: LoadOptions): Promise<MotiveProgression> {
+    return this.#loadRelease('grouped/motives/progression.json', options);
+  }
+
+  /** Fetch one piece of the older gear system, which no item of the game grants. */
+  fetchEquipment(id: number, options?: LoadOptions): Promise<Equipment> {
+    return this.#loadRelease(`grouped/equipment/${id}.json`, options);
+  }
+
+  /** Fetch the summaries of the older gear system. */
+  fetchEquipmentIndex(options?: LoadOptions): Promise<readonly EquipmentSummary[]> {
+    return this.#loadRelease('grouped/equipment/index.json', options);
+  }
+
+  /** Fetch one copy of an Epiphany, with its effect, attributes, story and Addendum lore. */
   fetchEpiphany(id: number, options?: LoadOptions): Promise<Epiphany> {
-    return this.#load(`grouped/main_equipment/${id}.json`, options);
+    return this.#loadRelease(`grouped/main_equipment/${id}.json`, options);
   }
 
-  /** Fetch the Epiphany summaries, everything the catalog filters on. */
+  /** Fetch every copy of every Epiphany. `copies` ties the rarities of one title together. */
   fetchEpiphanyIndex(options?: LoadOptions): Promise<readonly EpiphanySummary[]> {
-    return this.#load('grouped/main_equipment/index.json', options);
+    return this.#loadRelease('grouped/main_equipment/index.json', options);
   }
 
   /** Fetch every Addendum definition, shared by all Epiphanies. */
   fetchAddendums(options?: LoadOptions): Promise<readonly Addendum[]> {
-    return this.#load('grouped/main_equipment/addendums.json', options);
+    return this.#loadRelease('grouped/main_equipment/addendums.json', options);
   }
 
   /** Fetch one Implement copy, with its stats already resolved for that rarity and level. */
