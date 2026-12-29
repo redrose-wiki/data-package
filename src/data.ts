@@ -43,10 +43,10 @@ import type {
   ImplementSetSummary,
   ImplementSummary,
 } from './types/implement.js';
-import type { Item, ItemSummary } from './types/item.js';
+import type { Item, ItemSummary, ItemType } from './types/item.js';
 import type { Meta } from './types/meta.js';
 import type { Motive, MotiveSummary } from './types/motive.js';
-import type { RecipeSummary, RecipeType } from './types/recipe.js';
+import type { Recipe, RecipeSummary, RecipeType } from './types/recipe.js';
 import type {
   Silvercraft,
   SilvercraftAttribute,
@@ -90,8 +90,9 @@ export interface DataClientOptions extends DataCacheOptions {
  * expires, so repeated loads within a request and across requests cost
  * nothing. Overlapping fetches of the same config share a single round trip.
  *
- * Characters are read from an Ashley release. Every other group is still read
- * from Red Rose Files, in its previous shape.
+ * The groups that have moved, such as characters and items, are read from an
+ * Ashley release. Every other group is still read from Red Rose Files, in its
+ * previous shape.
  *
  * @example
  * ```ts
@@ -200,24 +201,29 @@ export class DataClient {
     return this.#loadRelease('grouped/characters/progression.json', options);
   }
 
-  /** Fetch one item, with its descriptions and usage information. */
+  /** Fetch one item, with its descriptions, effect, sources and everything that needs it. */
   fetchItem(id: number, options?: LoadOptions): Promise<Item> {
-    return this.#load(`grouped/items/${id}.json`, options);
+    return this.#loadRelease(`grouped/items/${id}.json`, options);
   }
 
   /** Fetch the item catalog summaries. */
   fetchItemIndex(options?: LoadOptions): Promise<readonly ItemSummary[]> {
-    return this.#load('grouped/items/index.json', options);
+    return this.#loadRelease('grouped/items/index.json', options);
   }
 
-  /** Fetch one food item, with its description, effect and source. */
+  /** Fetch every show type of an item, with the label its tooltip carries. */
+  fetchItemTypes(options?: LoadOptions): Promise<readonly ItemType[]> {
+    return this.#loadRelease('grouped/items/types.json', options);
+  }
+
+  /** Fetch one food item: the document of the item, under the food it is. */
   fetchFood(id: number, options?: LoadOptions): Promise<Food> {
-    return this.#load(`grouped/food/${id}.json`, options);
+    return this.#loadRelease(`grouped/food/${id}.json`, options);
   }
 
   /** Fetch the complete food catalog with descriptions, effects and sources. */
   fetchFoodIndex(options?: LoadOptions): Promise<readonly FoodSummary[]> {
-    return this.#load('grouped/food/index.json', options);
+    return this.#loadRelease('grouped/food/index.json', options);
   }
 
   /** Fetch one motive, with its effects and progression. */
@@ -329,14 +335,19 @@ export class DataClient {
     return this.#load('grouped/achievements/groups.json', options);
   }
 
+  /** Fetch one crafting recipe, with its result, ingredients and manuals as items. */
+  fetchRecipe(id: number, options?: LoadOptions): Promise<Recipe> {
+    return this.#loadRelease(`grouped/recipes/${id}.json`, options);
+  }
+
   /** Fetch every crafting recipe: its result, ingredient item ids and cost. */
   fetchRecipeIndex(options?: LoadOptions): Promise<readonly RecipeSummary[]> {
-    return this.#load('grouped/recipes/index.json', options);
+    return this.#loadRelease('grouped/recipes/index.json', options);
   }
 
   /** Fetch the game's own crafting tabs, with their names and icons. */
   fetchRecipeTypes(options?: LoadOptions): Promise<readonly RecipeType[]> {
-    return this.#load('grouped/recipes/types.json', options);
+    return this.#loadRelease('grouped/recipes/types.json', options);
   }
 
   /** Fetch the game's own rules panels, keyed by feature. */

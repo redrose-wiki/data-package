@@ -368,8 +368,9 @@ export interface DataClientOptions extends DataCacheOptions {
  * expires, so repeated loads within a request and across requests cost
  * nothing. Overlapping fetches of the same config share a single round trip.
  *
- * Characters are read from an Ashley release. Every other group is still read
- * from Red Rose Files, in its previous shape.
+ * The groups that have moved, such as characters and items, are read from an
+ * Ashley release. Every other group is still read from Red Rose Files, in its
+ * previous shape.
  *
  * @example
  * \`\`\`ts
