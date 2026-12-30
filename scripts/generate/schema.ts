@@ -251,9 +251,15 @@ function collectShapes(
  * Merge the paths of a target into one group per distinct object type.
  *
  * Two paths end up in the same group when they hold the same set of
- * properties, or when a single property leads to both of them.
+ * properties, or when a single property leads to both of them. Paths whose
+ * properties hold different shared types, such as a plain and a rich name,
+ * stay apart.
  */
-function groupPaths(shapes: Map<string, PathShape>, fixed: ReadonlySet<string>): DisjointSet {
+function groupPaths(
+  shapes: Map<string, PathShape>,
+  fixed: ReadonlySet<string>,
+  shared: ReadonlyMap<string, string>,
+): DisjointSet {
   const groups = new DisjointSet();
   const local = [...shapes.keys()].filter((path) => !fixed.has(path));
 
@@ -268,6 +274,20 @@ function groupPaths(shapes: Map<string, PathShape>, fixed: ReadonlySet<string>):
     return byRoot;
   };
 
+  const sharedProps = (paths: readonly string[]): Map<string, string> => {
+    const names = new Map<string, string>();
+    for (const path of paths) {
+      for (const [key, stats] of shapes.get(path)!.props) {
+        const name = stats.objectPath ? shared.get(stats.objectPath) : undefined;
+        if (name) names.set(key, name);
+      }
+    }
+    return names;
+  };
+
+  const compatible = (a: Map<string, string>, b: Map<string, string>): boolean =>
+    [...a].every(([key, name]) => (b.get(key) ?? name) === name);
+
   for (let pass = 0; pass < 100; pass++) {
     let changed = false;
 
@@ -281,8 +301,17 @@ function groupPaths(shapes: Map<string, PathShape>, fixed: ReadonlySet<string>):
       if (list) list.push(root);
       else bySignature.set(signature, [root]);
     }
+    const current = members();
     for (const roots of bySignature.values()) {
-      for (const root of roots.slice(1)) changed = groups.union(roots[0]!, root) || changed;
+      const merged: { root: string; props: Map<string, string> }[] = [];
+      for (const root of roots) {
+        const props = sharedProps(current.get(root)!);
+        const match = merged.find((one) => compatible(one.props, props));
+        if (match) {
+          changed = groups.union(match.root, root) || changed;
+          for (const [key, name] of props) match.props.set(key, name);
+        } else merged.push({ root, props });
+      }
     }
 
     for (const paths of members().values()) {
@@ -424,7 +453,7 @@ export function inferSchema(
   }
 
   const fixed = new Set([...shared.keys(), ...dictionaries]);
-  const groups = groupPaths(shapes, fixed);
+  const groups = groupPaths(shapes, fixed, shared);
 
   const refOf = (path: string): TypeRef => {
     const name = shared.get(path);

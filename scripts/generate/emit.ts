@@ -92,6 +92,7 @@ export function assignNames(
     taken.add(unique);
   };
 
+  if (schema.rootDictionary) taken.add(rootName);
   if (schema.types.has(schema.rootId)) claim(schema.rootId, rootName);
 
   const segmentOf = (ref: Ref): string => pascalCase(ref.viaArray ? singularize(ref.key) : ref.key);
@@ -124,7 +125,10 @@ export function assignNames(
   }
 
   for (const id of schema.types.keys()) {
-    if (!names.has(id)) claim(id, rootName + pascalCase(id.replace(/[.[\]{}]+/g, '_')));
+    if (names.has(id)) continue;
+
+    const segment = pascalCase(id.replace(/[.[\]{}]+/g, '_'));
+    claim(id, segment ? rootName + segment : singularize(rootName));
   }
 
   return { names, collisions };
@@ -196,18 +200,20 @@ function sharedNamesOf(schema: Schema, into: Set<string>): void {
 function emitSchema(emitted: EmittedSchema): string[] {
   const { schema, names, typeName, origin } = emitted;
 
-  if (schema.rootDictionary) {
-    const values = valueType(schema.rootDictionary, names);
-    return [`${doc([origin])}export type ${typeName} = Readonly<Record<string, ${values}>>;`];
-  }
-
   const order = [...schema.types.keys()].sort((a, b) => {
     if (a === schema.rootId) return -1;
     if (b === schema.rootId) return 1;
     return names.get(a)!.localeCompare(names.get(b)!);
   });
 
-  return order.map((id) => {
+  const root = schema.rootDictionary
+    ? [
+        `${doc([origin])}export type ${typeName} = ` +
+          `Readonly<Record<string, ${valueType(schema.rootDictionary, names)}>>;`,
+      ]
+    : [];
+
+  const declarations = order.map((id) => {
     const type = schema.types.get(id)!;
     const name = names.get(id)!;
 
@@ -226,6 +232,8 @@ function emitSchema(emitted: EmittedSchema): string[] {
 
     return `${doc([heading])}export interface ${name} {\n${props.join('\n')}\n}`;
   });
+
+  return [...root, ...declarations];
 }
 
 /**

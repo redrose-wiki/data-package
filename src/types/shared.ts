@@ -104,9 +104,38 @@ export interface TextLink {
   readonly content: RichText;
 }
 
+/** A term the game explains in a popup. */
+export interface TextAnnotation {
+  readonly type: 'annotation';
+  /** Id of the explanation, see `fetchAnnotations()`. */
+  readonly id: number;
+  readonly content: RichText;
+}
+
+/**
+ * A value of the running Wanted Poster game.
+ *
+ * The game prints 0 when there is none, for example in its catalogs.
+ */
+export interface TextBlackboard {
+  readonly type: 'blackboard';
+  /** Team slot of the character whose value it is. */
+  readonly slot: number;
+  /** Name of the value. */
+  readonly name: string;
+}
+
 /** One span of resolved game text: plain text or a structured token. */
 export type TextToken =
-  string | TextStyle | TextImage | TextGender | TextInput | TextKey | TextLink;
+  | string
+  | TextStyle
+  | TextImage
+  | TextGender
+  | TextInput
+  | TextKey
+  | TextLink
+  | TextAnnotation
+  | TextBlackboard;
 
 /** Resolved game text. Read it through `plainText()` or render its tokens. */
 export type RichText = readonly TextToken[];

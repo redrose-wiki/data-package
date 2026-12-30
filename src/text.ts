@@ -83,12 +83,15 @@ export function plainText(tokens: RichText, options: PlainTextOptions = {}): str
     nodes
       .map((token) => {
         if (typeof token === 'string') return token;
-        if (token.type === 'style' || token.type === 'link') return flatten(token.content);
+        if (token.type === 'style' || token.type === 'link' || token.type === 'annotation') {
+          return flatten(token.content);
+        }
         if (token.type === 'gender') {
           return flatten(token[gender] ?? token[other] ?? token.neuter ?? []);
         }
         if (token.type === 'input') return options.input ?? '';
         if (token.type === 'key') return token.name ?? '';
+        if (token.type === 'blackboard') return '0';
 
         return '';
       })

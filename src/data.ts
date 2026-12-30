@@ -8,7 +8,24 @@ import { ReleaseServer } from './release.js';
 import type { GameImage, Locale } from './types/shared.js';
 import type { Abyss, AbyssSummary, AbyssTab } from './types/abyss.js';
 import type { Achievement, AchievementGroup, AchievementSummary } from './types/achievement.js';
+import type {
+  Activity,
+  ActivitySummary,
+  BattlePass,
+  DailyMission,
+  DailyReward,
+  OnboardingStage,
+} from './types/activity.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
+import type {
+  Adventure,
+  AdventureEvent,
+  AdventureSummary,
+  PrivilegeBond,
+  PrivilegeCard,
+  WantedTalent,
+  WantedTalentTree,
+} from './types/adventure.js';
 import type { Affix, AffixAction, AffixSummary } from './types/affix.js';
 import type { Annotation, Buff, BuffSummary, ElementAbnormality } from './types/buff.js';
 import type { Attribute, AttributePanel, AttributeSummary } from './types/attribute.js';
@@ -51,6 +68,7 @@ import type {
   CatalystRecommendation,
   CatalystSummary,
 } from './types/catalyst.js';
+import type { CoffeeGame, HorseRace, ScarletGambit } from './types/minigame.js';
 import type { Collectible, CollectibleArea, CollectibleSummary } from './types/collectible.js';
 import type {
   Dungeon,
@@ -64,6 +82,7 @@ import type { Enums } from './types/enums.js';
 import type { Equipment, EquipmentSummary } from './types/equipment.js';
 import type { Feature, Guide, GuideCategory, GuideSummary, LoadingTip } from './types/guide.js';
 import type { Food, FoodSummary } from './types/food.js';
+import type { GachaBanner, GachaBannerSummary, GachaRule } from './types/gacha.js';
 import type { House, HouseEffect, HouseSummary, HouseTarget, HouseZone } from './types/house.js';
 import type { Hunt, HuntSummary } from './types/hunt.js';
 import type {
@@ -85,6 +104,7 @@ import type {
 import type { Item, ItemSummary, ItemType } from './types/item.js';
 import type { Letter, LetterCategoryGroup, LetterSummary } from './types/letter.js';
 import type { Mail, MailSummary } from './types/mail.js';
+import type { Memento, MementoSummary } from './types/memento.js';
 import type { Meta } from './types/meta.js';
 import type { Motive, MotiveProgression, MotiveSummary } from './types/motive.js';
 import type { Npc, NpcConversation, NpcSummary, NpcTraits } from './types/npc.js';
@@ -97,6 +117,7 @@ import type {
   ScenarioStyles,
   ScenarioSummary,
 } from './types/scenario.js';
+import type { Shop, ShopCollection, ShopOffers, ShopSummary } from './types/shop.js';
 import type {
   Silvercraft,
   SilvercraftAttribute,
@@ -109,6 +130,16 @@ import type {
   UnlockEvent,
   UnlockFeature,
 } from './types/unlock.js';
+import type {
+  WantedCatalyst,
+  WantedCatalystSummary,
+  WantedCatalystTagGroup,
+} from './types/wanted-catalyst.js';
+import type {
+  WantedSilvercraft,
+  WantedSilvercraftLadderStep,
+  WantedSilvercraftSummary,
+} from './types/wanted-silvercraft.js';
 
 /**
  * Options accepted by the {@link DataClient} constructor.
@@ -868,6 +899,163 @@ export class DataClient {
   /** Fetch the first line of every dialogue graph in one language, keyed by graph. */
   fetchScenarioOpenings(locale: Locale, options?: LoadOptions): Promise<ScenarioOpenings> {
     return this.#loadRelease(`grouped/scenarios/openings/${locale}.json`, options);
+  }
+
+  /** Fetch one banner, with its rates, its featured items and everything it can yield. */
+  fetchGachaBanner(id: number, options?: LoadOptions): Promise<GachaBanner> {
+    return this.#loadRelease(`grouped/gacha/${id}.json`, options);
+  }
+
+  /** Fetch every shipped banner. The server decides which ones are open. */
+  fetchGachaBannerIndex(options?: LoadOptions): Promise<readonly GachaBannerSummary[]> {
+    return this.#loadRelease('grouped/gacha/index.json', options);
+  }
+
+  /** Fetch the shipped gacha rules, which no shipped banner uses. */
+  fetchGachaRules(options?: LoadOptions): Promise<readonly GachaRule[]> {
+    return this.#loadRelease('grouped/gacha/rules.json', options);
+  }
+
+  /** Fetch one shop, with its tabs and its goods. */
+  fetchShop(id: number, options?: LoadOptions): Promise<Shop> {
+    return this.#loadRelease(`grouped/shops/${id}.json`, options);
+  }
+
+  /** Fetch every shop: name, type and number of goods. */
+  fetchShopIndex(options?: LoadOptions): Promise<readonly ShopSummary[]> {
+    return this.#loadRelease('grouped/shops/index.json', options);
+  }
+
+  /** Fetch the shops that sell an item, keyed by item ID. */
+  fetchShopsByItem(options?: LoadOptions): Promise<ShopOffers> {
+    return this.#loadRelease('grouped/shops/byItem.json', options);
+  }
+
+  /** Fetch the pages that join several shops. */
+  fetchShopCollections(options?: LoadOptions): Promise<readonly ShopCollection[]> {
+    return this.#loadRelease('grouped/shops/collections.json', options);
+  }
+
+  /** Fetch one activity, with its tasks, sign-in days and rewards. */
+  fetchActivity(id: number, options?: LoadOptions): Promise<Activity> {
+    return this.#loadRelease(`grouped/activities/${id}.json`, options);
+  }
+
+  /** Fetch every shipped activity. The server decides which ones run. */
+  fetchActivityIndex(options?: LoadOptions): Promise<readonly ActivitySummary[]> {
+    return this.#loadRelease('grouped/activities/index.json', options);
+  }
+
+  /** Fetch every daily mission. The server decides which ones a player gets. */
+  fetchDailyMissions(options?: LoadOptions): Promise<readonly DailyMission[]> {
+    return this.#loadRelease('grouped/activities/dailyMissions.json', options);
+  }
+
+  /** Fetch the rewards for the points of a day. */
+  fetchDailyRewards(options?: LoadOptions): Promise<readonly DailyReward[]> {
+    return this.#loadRelease('grouped/activities/dailyRewards.json', options);
+  }
+
+  /** Fetch the stages of the onboarding, each with its tasks and rewards. */
+  fetchOnboardingStages(options?: LoadOptions): Promise<readonly OnboardingStage[]> {
+    return this.#loadRelease('grouped/activities/newbieStages.json', options);
+  }
+
+  /** Fetch every Battle Pass, with its levels and rewards. */
+  fetchBattlePasses(options?: LoadOptions): Promise<readonly BattlePass[]> {
+    return this.#loadRelease('grouped/activities/battlePasses.json', options);
+  }
+
+  /** Fetch Scarlet Gambit: levels, players, jokers and the other cards. */
+  fetchScarletGambit(options?: LoadOptions): Promise<ScarletGambit> {
+    return this.#loadRelease('grouped/minigames/balatro.json', options);
+  }
+
+  /** Fetch the coffee game: stages, orders, ingredients and add-ins. */
+  fetchCoffeeGame(options?: LoadOptions): Promise<CoffeeGame> {
+    return this.#loadRelease('grouped/minigames/coffee.json', options);
+  }
+
+  /** Fetch the horse race: tracks and riders. */
+  fetchHorseRace(options?: LoadOptions): Promise<HorseRace> {
+    return this.#loadRelease('grouped/minigames/horseRace.json', options);
+  }
+
+  /** Fetch one Memento of the Wanted Poster modes, with its effects. */
+  fetchMemento(id: number, options?: LoadOptions): Promise<Memento> {
+    return this.#loadRelease(`grouped/wanted_poster_relics/${id}.json`, options);
+  }
+
+  /** Fetch the Mementos in the order of the game. */
+  fetchMementoIndex(options?: LoadOptions): Promise<readonly MementoSummary[]> {
+    return this.#loadRelease('grouped/wanted_poster_relics/index.json', options);
+  }
+
+  /** Fetch one Catalyst of the Wanted Poster modes, with its text per level. */
+  fetchWantedCatalyst(id: number, options?: LoadOptions): Promise<WantedCatalyst> {
+    return this.#loadRelease(`grouped/wanted_poster_gems/${id}.json`, options);
+  }
+
+  /** Fetch the Catalysts of the Wanted Poster modes. */
+  fetchWantedCatalystIndex(options?: LoadOptions): Promise<readonly WantedCatalystSummary[]> {
+    return this.#loadRelease('grouped/wanted_poster_gems/index.json', options);
+  }
+
+  /** Fetch every tag of these Catalysts, each with the Catalysts that have it. */
+  fetchWantedCatalystTags(options?: LoadOptions): Promise<readonly WantedCatalystTagGroup[]> {
+    return this.#loadRelease('grouped/wanted_poster_gems/tags.json', options);
+  }
+
+  /** Fetch one Silvercraft of the Wanted Poster modes. */
+  fetchWantedSilvercraft(id: number, options?: LoadOptions): Promise<WantedSilvercraft> {
+    return this.#loadRelease(`grouped/wanted_poster_creatures/${id}.json`, options);
+  }
+
+  /** Fetch the Silvercrafts of the Wanted Poster modes. */
+  fetchWantedSilvercraftIndex(options?: LoadOptions): Promise<readonly WantedSilvercraftSummary[]> {
+    return this.#loadRelease('grouped/wanted_poster_creatures/index.json', options);
+  }
+
+  /** Fetch the shipped attributes per quality and level. The values in the game come from the server. */
+  fetchWantedSilvercraftLadder(
+    options?: LoadOptions,
+  ): Promise<readonly WantedSilvercraftLadderStep[]> {
+    return this.#loadRelease('grouped/wanted_poster_creatures/attributeLadder.json', options);
+  }
+
+  /** Fetch one adventure of the Wanted Poster modes, with its lines and options. */
+  fetchAdventure(id: number, options?: LoadOptions): Promise<Adventure> {
+    return this.#loadRelease(`grouped/wanted_poster_adventures/${id}.json`, options);
+  }
+
+  /** Fetch every adventure: name and number of nodes. */
+  fetchAdventureIndex(options?: LoadOptions): Promise<readonly AdventureSummary[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/index.json', options);
+  }
+
+  /** Fetch the events of the rooms: battles, shops and adventures. */
+  fetchAdventureEvents(options?: LoadOptions): Promise<readonly AdventureEvent[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/events.json', options);
+  }
+
+  /** Fetch every Privilege Card, with its effects. */
+  fetchPrivilegeCards(options?: LoadOptions): Promise<readonly PrivilegeCard[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/blessings.json', options);
+  }
+
+  /** Fetch the bonds between Privilege Cards. */
+  fetchPrivilegeBonds(options?: LoadOptions): Promise<readonly PrivilegeBond[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/blessingBonds.json', options);
+  }
+
+  /** Fetch every talent of the Wanted Poster modes, with what it unlocks. */
+  fetchWantedTalents(options?: LoadOptions): Promise<readonly WantedTalent[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/talents.json', options);
+  }
+
+  /** Fetch the talent trees. */
+  fetchWantedTalentTrees(options?: LoadOptions): Promise<readonly WantedTalentTree[]> {
+    return this.#loadRelease('grouped/wanted_poster_adventures/talentTrees.json', options);
   }
 }
 
