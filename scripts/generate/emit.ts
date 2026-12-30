@@ -3,6 +3,7 @@ import {
   PROP_NOTES,
   PROP_TYPES,
   SHARED_MODULE,
+  SHARED_PROP_TYPES,
   TYPE_NAME_OVERRIDES,
 } from './config.js';
 import type { Target } from './config.js';
@@ -226,6 +227,18 @@ function emitSchema(emitted: EmittedSchema): string[] {
 }
 
 /**
+ * Collect the shared types the properties of a type graph are overridden with.
+ */
+function sharedOverridesOf({ schema, names }: EmittedSchema, shared: Set<string>): void {
+  for (const [id, type] of schema.types) {
+    for (const prop of type.props) {
+      const override = PROP_TYPES[`${names.get(id)}.${prop.name}`];
+      if (override && SHARED_PROP_TYPES.includes(override)) shared.add(override);
+    }
+  }
+}
+
+/**
  * Render one type module, holding every type of the targets assigned to it.
  */
 export function emitModule(targets: readonly PreparedTarget[]): string {
@@ -235,6 +248,7 @@ export function emitModule(targets: readonly PreparedTarget[]): string {
   for (const prepared of targets) {
     for (const emitted of prepared.schemas) {
       sharedNamesOf(emitted.schema, shared);
+      sharedOverridesOf(emitted, shared);
       if (!emitted.schema.rootShared) blocks.push(...emitSchema(emitted));
     }
     blocks.push(...prepared.extras);

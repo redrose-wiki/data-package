@@ -83,7 +83,7 @@ export function plainText(tokens: RichText, options: PlainTextOptions = {}): str
     nodes
       .map((token) => {
         if (typeof token === 'string') return token;
-        if (token.type === 'style') return flatten(token.content);
+        if (token.type === 'style' || token.type === 'link') return flatten(token.content);
         if (token.type === 'gender') {
           return flatten(token[gender] ?? token[other] ?? token.neuter ?? []);
         }

@@ -97,8 +97,16 @@ export interface TextKey {
   readonly glyph: TextGlyph | null;
 }
 
+/** A link to a page outside the game. */
+export interface TextLink {
+  readonly type: 'link';
+  readonly url: string;
+  readonly content: RichText;
+}
+
 /** One span of resolved game text: plain text or a structured token. */
-export type TextToken = string | TextStyle | TextImage | TextGender | TextInput | TextKey;
+export type TextToken =
+  string | TextStyle | TextImage | TextGender | TextInput | TextKey | TextLink;
 
 /** Resolved game text. Read it through `plainText()` or render its tokens. */
 export type RichText = readonly TextToken[];
@@ -119,6 +127,17 @@ export type LocalizedRichText = {
  */
 export type LocalizedSeries = {
   readonly [L in Locale]?: readonly string[];
+};
+
+/** A button that opens a page outside the game. */
+export interface LabelledLink {
+  readonly title: string;
+  readonly url: string;
+}
+
+/** The links of a localized text. A language can link to a page of its own. */
+export type LocalizedLinks = {
+  readonly [L in Locale]?: readonly LabelledLink[];
 };
 
 /** One exported recording, relative to the release root. */
@@ -155,6 +174,12 @@ export interface VoiceLanguages {
 export interface NamedValue {
   readonly value: number;
   readonly name: string;
+}
+
+/** An enum value the installed game can hold without naming it. */
+export interface OpenNamedValue {
+  readonly value: number;
+  readonly name: string | null;
 }
 
 /** A point on the world map, in either world or pixel coordinates. */

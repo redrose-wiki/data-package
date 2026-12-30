@@ -31,6 +31,21 @@ import type {
   WorldMap,
 } from './types/map.js';
 import type {
+  Billboard,
+  ObservationBoard,
+  ObservationPlots,
+  PlotBarrage,
+  PlotBarrageGroup,
+} from './types/observation.js';
+import type {
+  Book,
+  BookSummary,
+  CompendiumEntry,
+  CompendiumSummary,
+  CompendiumTypeGroup,
+} from './types/compendium.js';
+import type { Case, CaseSummary, CaseTab } from './types/case.js';
+import type {
   Catalyst,
   CatalystConfig,
   CatalystRecommendation,
@@ -68,9 +83,12 @@ import type {
   WorldZoneSummary,
 } from './types/world.js';
 import type { Item, ItemSummary, ItemType } from './types/item.js';
+import type { Letter, LetterCategoryGroup, LetterSummary } from './types/letter.js';
+import type { Mail, MailSummary } from './types/mail.js';
 import type { Meta } from './types/meta.js';
 import type { Motive, MotiveProgression, MotiveSummary } from './types/motive.js';
 import type { Npc, NpcConversation, NpcSummary, NpcTraits } from './types/npc.js';
+import type { Quest, QuestSetGroup, QuestSummary, QuestTypeInfo } from './types/quest.js';
 import type { Recipe, RecipeSummary, RecipeType } from './types/recipe.js';
 import type {
   Silvercraft,
@@ -708,6 +726,116 @@ export class DataClient {
   /** Fetch what a character does for an intel zone, by character level. */
   fetchHouseEffects(options?: LoadOptions): Promise<readonly HouseEffect[]> {
     return this.#loadRelease('grouped/houses/globalEffects.json', options);
+  }
+
+  /** Fetch one letter, with its sender, trigger, replies and rewards. */
+  fetchLetter(id: number, options?: LoadOptions): Promise<Letter> {
+    return this.#loadRelease(`grouped/letters/${id}.json`, options);
+  }
+
+  /** Fetch every letter: title, category and sender. */
+  fetchLetterIndex(options?: LoadOptions): Promise<readonly LetterSummary[]> {
+    return this.#loadRelease('grouped/letters/index.json', options);
+  }
+
+  /** Fetch the letter categories in the order of the game, each with its letters. */
+  fetchLetterCategories(options?: LoadOptions): Promise<readonly LetterCategoryGroup[]> {
+    return this.#loadRelease('grouped/letters/categories.json', options);
+  }
+
+  /** Fetch one mail template, with its links and attachments. */
+  fetchMail(id: number, options?: LoadOptions): Promise<Mail> {
+    return this.#loadRelease(`grouped/mails/${id}.json`, options);
+  }
+
+  /** Fetch every mail template: title, sender and attachments. */
+  fetchMailIndex(options?: LoadOptions): Promise<readonly MailSummary[]> {
+    return this.#loadRelease('grouped/mails/index.json', options);
+  }
+
+  /** Fetch every observation board, with its texts, reward and place. */
+  fetchObservationBoards(options?: LoadOptions): Promise<readonly ObservationBoard[]> {
+    return this.#loadRelease('grouped/observations/boards.json', options);
+  }
+
+  /** Fetch every billboard, newspaper and street sign, with its texts and place. */
+  fetchBillboards(options?: LoadOptions): Promise<readonly Billboard[]> {
+    return this.#loadRelease('grouped/observations/billboards.json', options);
+  }
+
+  /** Fetch the names and descriptions a street scene draws from. */
+  fetchObservationPlots(options?: LoadOptions): Promise<ObservationPlots> {
+    return this.#loadRelease('grouped/observations/plots.json', options);
+  }
+
+  /** Fetch the thoughts written for street scenes, which the game loads and never shows. */
+  fetchPlotBarrages(options?: LoadOptions): Promise<readonly PlotBarrage[]> {
+    return this.#loadRelease('grouped/observations/barrages.json', options);
+  }
+
+  /** Fetch the thought groups of street scenes. Their members are thoughts of `fetchNpcTraits()`. */
+  fetchPlotBarrageGroups(options?: LoadOptions): Promise<readonly PlotBarrageGroup[]> {
+    return this.#loadRelease('grouped/observations/barrageGroups.json', options);
+  }
+
+  /** Fetch one Compendium entry: a book or a piece of gossip. */
+  fetchCompendiumEntry(id: number, options?: LoadOptions): Promise<CompendiumEntry> {
+    return this.#loadRelease(`grouped/compendium/${id}.json`, options);
+  }
+
+  /** Fetch every Compendium entry: name, kind and order. */
+  fetchCompendiumIndex(options?: LoadOptions): Promise<readonly CompendiumSummary[]> {
+    return this.#loadRelease('grouped/compendium/index.json', options);
+  }
+
+  /** Fetch the pages of the Compendium in the order of the game, each with its entries. */
+  fetchCompendiumTypes(options?: LoadOptions): Promise<readonly CompendiumTypeGroup[]> {
+    return this.#loadRelease('grouped/compendium/types.json', options);
+  }
+
+  /** Fetch one book, letter, stone or painting the player can read, also those outside the Compendium. */
+  fetchBook(id: number, options?: LoadOptions): Promise<Book> {
+    return this.#loadRelease(`grouped/compendium/books/${id}.json`, options);
+  }
+
+  /** Fetch every readable: name, layout, item and Compendium entry. */
+  fetchBookIndex(options?: LoadOptions): Promise<readonly BookSummary[]> {
+    return this.#loadRelease('grouped/compendium/books.json', options);
+  }
+
+  /** Fetch one case, with its stage graph, clue board, clues, conclusions and rewards. */
+  fetchCase(id: number, options?: LoadOptions): Promise<Case> {
+    return this.#loadRelease(`grouped/cases/${id}.json`, options);
+  }
+
+  /** Fetch every case: name, type and picture. */
+  fetchCaseIndex(options?: LoadOptions): Promise<readonly CaseSummary[]> {
+    return this.#loadRelease('grouped/cases/index.json', options);
+  }
+
+  /** Fetch the case types in the order of the game, each with its cases. */
+  fetchCaseTabs(options?: LoadOptions): Promise<readonly CaseTab[]> {
+    return this.#loadRelease('grouped/cases/tabs.json', options);
+  }
+
+  /** Fetch one quest, with its steps, actions, rewards, conditions and characters. */
+  fetchQuest(id: number, options?: LoadOptions): Promise<Quest> {
+    return this.#loadRelease(`grouped/quests/${id}.json`, options);
+  }
+
+  /** Fetch every quest: name, type and set. */
+  fetchQuestIndex(options?: LoadOptions): Promise<readonly QuestSummary[]> {
+    return this.#loadRelease('grouped/quests/index.json', options);
+  }
+
+  /** Fetch the quest types in the order of the game, with label, icons and color. */
+  fetchQuestTypes(options?: LoadOptions): Promise<readonly QuestTypeInfo[]> {
+    return this.#loadRelease('grouped/quests/types.json', options);
+  }
+
+  /** Fetch the quest sets, each with its quests. */
+  fetchQuestSets(options?: LoadOptions): Promise<readonly QuestSetGroup[]> {
+    return this.#loadRelease('grouped/quests/sets.json', options);
   }
 }
 

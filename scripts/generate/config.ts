@@ -86,6 +86,9 @@ const VOICE_LANGUAGE_KEYS: readonly string[] = ['zh', 'en', 'ja', 'ko'];
  */
 const SERIES_PATHS: readonly string[] = ['.skills[].details[].values'];
 
+/** Release paths whose localized arrays hold the links of one text. */
+const LINK_PATHS: readonly string[] = ['.links'];
+
 const isLocaleMap = (keys: readonly string[]): boolean =>
   keys.length > 0 && keys.every((key) => LOCALE_KEYS.includes(key));
 
@@ -135,6 +138,14 @@ export const SHARED_TYPES: readonly SharedType[] = [
       isLocaleMap(keys) &&
       every(kinds, onlyArrays) &&
       SERIES_PATHS.some((suffix) => path.endsWith(suffix)),
+  },
+  {
+    name: 'LocalizedLinks',
+    scope: 'release',
+    match: (keys, kinds, path) =>
+      isLocaleMap(keys) &&
+      every(kinds, onlyArrays) &&
+      LINK_PATHS.some((suffix) => path.endsWith(suffix)),
   },
   {
     name: 'LocalizedRichText',
@@ -1135,6 +1146,204 @@ export const TARGETS: readonly Target[] = [
     method: 'fetchHouseEffects',
     doc: 'Fetch what a character does for an intel zone, by character level.',
   },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'letters',
+    module: 'letter',
+    typeName: 'Letter',
+    method: 'fetchLetter',
+    doc: 'Fetch one letter, with its sender, trigger, replies and rewards.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'letters/index.json',
+    module: 'letter',
+    typeName: 'LetterSummary',
+    method: 'fetchLetterIndex',
+    doc: 'Fetch every letter: title, category and sender.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'letters/categories.json',
+    module: 'letter',
+    typeName: 'LetterCategoryGroup',
+    method: 'fetchLetterCategories',
+    doc: 'Fetch the letter categories in the order of the game, each with its letters.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'mails',
+    module: 'mail',
+    typeName: 'Mail',
+    method: 'fetchMail',
+    doc: 'Fetch one mail template, with its links and attachments.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'mails/index.json',
+    module: 'mail',
+    typeName: 'MailSummary',
+    method: 'fetchMailIndex',
+    doc: 'Fetch every mail template: title, sender and attachments.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'observations/boards.json',
+    module: 'observation',
+    typeName: 'ObservationBoard',
+    method: 'fetchObservationBoards',
+    doc: 'Fetch every observation board, with its texts, reward and place.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'observations/billboards.json',
+    module: 'observation',
+    typeName: 'Billboard',
+    method: 'fetchBillboards',
+    doc: 'Fetch every billboard, newspaper and street sign, with its texts and place.',
+  },
+  {
+    kind: 'object',
+    scope: 'release',
+    path: 'observations/plots.json',
+    module: 'observation',
+    typeName: 'ObservationPlots',
+    method: 'fetchObservationPlots',
+    doc: 'Fetch the names and descriptions a street scene draws from.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'observations/barrages.json',
+    module: 'observation',
+    typeName: 'PlotBarrage',
+    method: 'fetchPlotBarrages',
+    doc: 'Fetch the thoughts written for street scenes, which the game loads and never shows.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'observations/barrageGroups.json',
+    module: 'observation',
+    typeName: 'PlotBarrageGroup',
+    method: 'fetchPlotBarrageGroups',
+    doc: 'Fetch the thought groups of street scenes. Their members are thoughts of `fetchNpcTraits()`.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'compendium',
+    module: 'compendium',
+    typeName: 'CompendiumEntry',
+    method: 'fetchCompendiumEntry',
+    doc: 'Fetch one Compendium entry: a book or a piece of gossip.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'compendium/index.json',
+    module: 'compendium',
+    typeName: 'CompendiumSummary',
+    method: 'fetchCompendiumIndex',
+    doc: 'Fetch every Compendium entry: name, kind and order.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'compendium/types.json',
+    module: 'compendium',
+    typeName: 'CompendiumTypeGroup',
+    method: 'fetchCompendiumTypes',
+    doc: 'Fetch the pages of the Compendium in the order of the game, each with its entries.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'compendium/books',
+    module: 'compendium',
+    typeName: 'Book',
+    method: 'fetchBook',
+    doc: 'Fetch one book, letter, stone or painting the player can read, also those outside the Compendium.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'compendium/books.json',
+    module: 'compendium',
+    typeName: 'BookSummary',
+    method: 'fetchBookIndex',
+    doc: 'Fetch every readable: name, layout, item and Compendium entry.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'cases',
+    module: 'case',
+    typeName: 'Case',
+    method: 'fetchCase',
+    doc: 'Fetch one case, with its stage graph, clue board, clues, conclusions and rewards.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'cases/index.json',
+    module: 'case',
+    typeName: 'CaseSummary',
+    method: 'fetchCaseIndex',
+    doc: 'Fetch every case: name, type and picture.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'cases/tabs.json',
+    module: 'case',
+    typeName: 'CaseTab',
+    method: 'fetchCaseTabs',
+    doc: 'Fetch the case types in the order of the game, each with its cases.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'quests',
+    module: 'quest',
+    typeName: 'Quest',
+    method: 'fetchQuest',
+    doc: 'Fetch one quest, with its steps, actions, rewards, conditions and characters.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'quests/index.json',
+    module: 'quest',
+    typeName: 'QuestSummary',
+    method: 'fetchQuestIndex',
+    doc: 'Fetch every quest: name, type and set.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'quests/types.json',
+    module: 'quest',
+    typeName: 'QuestTypeInfo',
+    method: 'fetchQuestTypes',
+    doc: 'Fetch the quest types in the order of the game, with label, icons and color.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'quests/sets.json',
+    module: 'quest',
+    typeName: 'QuestSetGroup',
+    method: 'fetchQuestSets',
+    doc: 'Fetch the quest sets, each with its quests.',
+  },
 ];
 
 /**
@@ -1153,6 +1362,26 @@ export const TYPE_NAME_OVERRIDES: Readonly<Record<string, string>> = {
   'Dungeon.group': 'DungeonGroupReference',
   'Abyss.start': 'AbyssMoment',
   'Abyss.end': 'AbyssMoment',
+  'Letter.replies': 'LetterReply',
+  'ObservationPlotsGroup.names': 'PlotTrait',
+  'ObservationPlotsGroup.descriptions': 'PlotTrait',
+  'ObservationPlots.unusedNames': 'PlotTrait',
+  'ObservationPlots.unusedDescriptions': 'PlotTrait',
+  'Case.opening': 'CasePerformance',
+  'CaseStage.board': 'CaseBoardStage',
+  'CaseBoardStage.performance': 'CasePerformance',
+  'QuestStep.actions': 'QuestAction',
+  'QuestStep.postActions': 'QuestAction',
+  'QuestStep.failureActions': 'QuestAction',
+  'QuestStep.postFailureActions': 'QuestAction',
+  'QuestStep.operation': 'QuestOperation',
+  'QuestOperation.jump': 'QuestJump',
+  'QuestAction.links': 'QuestLink',
+  'QuestAcceptanceCondition.links': 'QuestLink',
+  'QuestAction.navigation': 'QuestNavigation',
+  'QuestAction.npc': 'QuestNpcReference',
+  'QuestNavigation.npc': 'QuestNpcReference',
+  'QuestAction.popup': 'QuestPopup',
 };
 
 /**
@@ -1162,7 +1391,11 @@ export const TYPE_NAME_OVERRIDES: Readonly<Record<string, string>> = {
  */
 export const PROP_TYPES: Readonly<Record<string, string>> = {
   'MarkerLayerSummary.layer': 'MarkerLayerName',
+  'CaseStage.advanceType': 'OpenNamedValue',
 };
+
+/** Types of {@link PROP_TYPES} that live in the shared module. */
+export const SHARED_PROP_TYPES: readonly string[] = ['OpenNamedValue'];
 
 /**
  * Doc comments for generated properties whose meaning is not obvious.
@@ -1534,4 +1767,58 @@ export const PROP_NOTES: Readonly<Record<string, string>> = {
     'Whether the property screen lists the zone. The other houses cannot be seen in the game yet.',
   'House.realEstateName': 'Shown as the owner until the player buys the property.',
   'House.ownerName': 'Shown as the owner after the purchase.',
+  'Letter.translated': 'Whether title and body exist in every language of the release.',
+  'Letter.replyReceiver': 'Who the reply goes to. The sender, when the game names nobody else.',
+  'LetterTrigger.arguments': 'Ids and limits as the server reads them. The client does not.',
+  'LetterReply.trigger': 'What the reply causes: trust with a character, or a quest.',
+  'LetterSummary.replies': 'Number of replies to choose from.',
+  'Mail.translated': 'Whether title and body exist in every language of the release.',
+  'Mail.title': 'Null for a template whose text is not installed.',
+  'Mail.content':
+    'The links are taken out, as the game does. `{0}` is a value the server fills in.',
+  'Mail.links': 'The buttons under the mail. Empty for a mail without one.',
+  'ObservationBoard.collection': 'Null for a board that counts towards no collection.',
+  'ObservationBoardCollection.rewards': 'Null for one board, whose reward has an unknown form.',
+  'Billboard.style': 'A `Street` sign only shows its title.',
+  'PlotBarrage.shown': 'Always false: the game loads the row and never shows it.',
+  'PlotBarrageGroup.barrageIds': 'Thoughts of `fetchNpcTraits()`, not of `fetchPlotBarrages()`.',
+  'Book.name': 'The title in the book, else the name of its item.',
+  'Book.translated': 'Whether every text of the book exists in every language of the release.',
+  'Book.compendiumId': 'The Compendium entry that shows the book.',
+  'CompendiumEntry.book': 'Null for gossip.',
+  'CompendiumEntry.gossip': 'Null for a book.',
+  'Case.stages': 'Every stage, breadth first from the start stage.',
+  'Case.boardStageIds': 'The board stages in the order the clue board draws them.',
+  'Case.truthReview': 'What the game tells after the case is closed.',
+  'CaseStage.board': 'The stages of the clue board that belong to this one.',
+  'CaseStage.advanceType': 'Five stages have a type the installed game does not name.',
+  'CaseStage.endingType': 'Whether the stage is the true or a false ending.',
+  'CaseBoardStage.scenarioId': 'Scenario that plays when the stage is done.',
+  'CaseBoardStage.listed': 'Whether the clue board lists the stage itself.',
+  'CasePerformance.id': 'Id of a clip. The clips are not part of a release.',
+  'CaseClue.scenarioId': 'Scenario that plays when the clue is placed.',
+  'CaseClue.wrongPlacementScenarioId':
+    'Scenario that plays when the clue is placed at a wrong button.',
+  'Quest.translated':
+    'Whether the texts exist in every language of the release, null for a quest without texts.',
+  'Quest.hidden':
+    'Whether the quest panel hides the quest, null for a quest the panel cannot show.',
+  'Quest.family': 'Which of the four quest systems the quest belongs to.',
+  'Quest.objective': 'What to do at a place on the map.',
+  'Quest.rewards': 'What the game shows. The server can give more.',
+  'Quest.point': 'The place on the map of a `POIQuest`.',
+  'Quest.steps': 'In the order the game plays them.',
+  'Quest.npcs': 'The characters the quest puts into the world.',
+  'QuestNpc.templateId': 'Conversation template, see `fetchNpcConversations()`.',
+  'QuestNpc.infoId': 'NPC document, see `fetchNpc()`. Null for a passer-by.',
+  'QuestStep.rollbackStepId': 'Step the quest falls back to when this one fails.',
+  'QuestAction.type': 'Null for an action only the server knows.',
+  'QuestAction.parameters': 'As the type reads them, left as text.',
+  'QuestAction.links':
+    'What the parameters name: a scenario, case, letter, book, guide or character.',
+  'QuestAction.serverType': 'Goal the server checks. The client has no names for them.',
+  'QuestNpcReference.name': 'Null for a character that is not in the client, and for a passer-by.',
+  'QuestSummary.hidden':
+    'Whether the quest panel hides the quest, null for a quest the panel cannot show.',
+  'QuestSummary.detail': 'Path of the quest document, relative to the release root.',
 };
