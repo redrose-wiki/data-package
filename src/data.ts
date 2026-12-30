@@ -2,8 +2,10 @@
 
 import { DataCache } from './cache.js';
 import type { DataCacheOptions, LoadOptions } from './cache.js';
-import { FILES_SERVER_URL } from './constants.js';
+import { FILES_SERVER_URL, RELEASE_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
+import { ReleaseServer } from './release.js';
+import type { GameImage } from './types/shared.js';
 import type { Achievement, AchievementGroup, AchievementSummary } from './types/achievement.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
 import type { Affix, AffixAction, AffixSummary } from './types/affix.js';
@@ -76,12 +78,11 @@ export interface DataClientOptions extends DataCacheOptions {
   baseUrl?: string;
 
   /**
-   * URL of the Ashley release the migrated groups are fetched from: the
-   * directory that holds `grouped/`, `images/` and `audio/`.
+   * URL of the server that holds the Ashley releases: the directory with
+   * `current.json`, `releases/`, `images/`, `audio/` and `videos/`.
    *
-   * @defaultValue The `DATA_RELEASE_URL` environment variable. No release is
-   * published yet, so there is no public default, and a method that reads the
-   * release throws without one.
+   * @defaultValue The `DATA_RELEASE_URL` environment variable when set, and
+   * the public release server otherwise.
    */
   releaseUrl?: string;
 }
@@ -107,16 +108,16 @@ export interface DataClientOptions extends DataCacheOptions {
 export class DataClient {
   readonly #files: FilesServer;
 
-  readonly #release: FilesServer | undefined;
+  readonly #releases: ReleaseServer;
 
   readonly #cache: DataCache;
 
   constructor(options: DataClientOptions = {}) {
     const baseUrl = options.baseUrl ?? process.env.FILES_SERVER_URL ?? FILES_SERVER_URL;
-    const releaseUrl = options.releaseUrl ?? process.env.DATA_RELEASE_URL;
+    const releaseUrl = options.releaseUrl ?? process.env.DATA_RELEASE_URL ?? RELEASE_SERVER_URL;
 
     this.#files = new FilesServer(baseUrl);
-    this.#release = releaseUrl ? new FilesServer(releaseUrl, '') : undefined;
+    this.#releases = new ReleaseServer(releaseUrl);
     this.#cache = new DataCache(options);
   }
 
@@ -125,9 +126,19 @@ export class DataClient {
     return this.#files.baseUrl;
   }
 
-  /** URL of the release the migrated groups are fetched from, when one is configured. */
-  get releaseUrl(): string | undefined {
-    return this.#release?.baseUrl;
+  /** URL of the server the releases are fetched from. */
+  get releaseUrl(): string {
+    return this.#releases.baseUrl;
+  }
+
+  /**
+   * Resolve the id of the live release.
+   *
+   * It changes when a release is published or rolled back. Key anything
+   * derived from the data with it.
+   */
+  release(): Promise<string> {
+    return this.#releases.current();
   }
 
   /** Number of configs currently held in memory. */
@@ -141,17 +152,21 @@ export class DataClient {
   }
 
   /**
-   * Build the URL of an image or a recording of the release.
+   * Build the URL of an image, a recording or a movie.
    *
-   * @param file The `file` of a `GameImage` or a `VoiceClip`.
-   * @throws {Error} When no release URL is configured.
+   * @param file The `file` of a `GameImage`, a `VoiceClip` or a `GameVideo`.
    */
   mediaUrl(file: string): string;
   mediaUrl(file: string | null | undefined): string | undefined;
   mediaUrl(file: string | null | undefined): string | undefined {
     if (!file) return undefined;
 
-    return this.#releaseServer().url(file);
+    return this.#releases.mediaUrl(file);
+  }
+
+  /** Fetch every image of the release by its path in the game. */
+  fetchImageIndex(options?: LoadOptions): Promise<Readonly<Record<string, GameImage>>> {
+    return this.#loadRelease('images/index.json', options);
   }
 
   #load<T>(path: string, options?: LoadOptions): Promise<T> {
@@ -159,19 +174,13 @@ export class DataClient {
   }
 
   async #loadRelease<T>(path: string, options?: LoadOptions): Promise<T> {
-    const release = this.#releaseServer();
+    const release = await this.#releases.current();
 
-    return this.#cache.load(`release:${path}`, () => release.getJson<T>(path), options);
-  }
-
-  #releaseServer(): FilesServer {
-    if (!this.#release) {
-      throw new Error(
-        'No release URL is configured. Set DATA_RELEASE_URL or pass releaseUrl to DataClient.',
-      );
-    }
-
-    return this.#release;
+    return this.#cache.load(
+      `${release}/${path}`,
+      () => this.#releases.getJson<T>(release, path),
+      options,
+    );
   }
 
   /** Fetch one character, with skills, talents, ascension, level curve, affinity and skins. */

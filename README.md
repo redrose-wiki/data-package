@@ -2,7 +2,7 @@
 
 Typed, cached client for the Silver Palace game data behind [Red Rose Wiki](https://redrose.wiki).
 
-The types and the client are generated from the dumped configs. Characters, motives, epiphanies, implements, catalysts, silvercrafts, achievements, equipment, items, food, recipes, attributes, unlock conditions, buffs and affixes are read from an [Ashley](https://git.nekolab.app/redrose/ashley-dumper) release. Every other group is still read from [Red Rose Files](https://files.redrose.wiki), in its previous shape, until its turn comes.
+The types and the client are generated from the dumped configs. Everything is read from the live [Ashley](https://git.nekolab.app/redrose/ashley-dumper) release on `https://assets.redrose.wiki`, except for `fetchEnums()` and `fetchMeta()`, which still read the older dump on [Red Rose Files](https://files.redrose.wiki).
 
 ## Installation
 
@@ -26,7 +26,7 @@ const name = localize(character.name, 'ja');
 const icon = assetUrl(character.icon);
 ```
 
-Use the `/server` entry for the fetching client, which reads Red Rose Files at request time and keeps parsed configs in memory:
+Use the `/server` entry for the fetching client, which reads the live release at request time and keeps parsed configs in memory:
 
 ```ts
 import { data } from '@redrose-wiki/data/server';
@@ -35,7 +35,7 @@ const roster = await data.fetchCharacterIndex();
 const ashley = await data.fetchCharacter(1501);
 ```
 
-`data` is a shared `DataClient` reading `FILES_SERVER_URL` and `DATA_RELEASE_URL` from the environment. Construct your own for another origin or cache policy:
+`data` is a shared `DataClient`. It needs no configuration, and `DATA_RELEASE_URL` and `FILES_SERVER_URL` in the environment replace its two servers. Construct your own for another origin or cache policy:
 
 ```ts
 import { DataClient } from '@redrose-wiki/data/server';
@@ -49,7 +49,17 @@ const client = new DataClient({
 
 ### Releases
 
-`releaseUrl` is the directory of an Ashley release that holds `grouped/`, `images/` and `audio/`. No release is published yet, so there is no default: without one, the methods of these groups reject and `mediaUrl()` throws. To work on one locally, serve the `data/` directory of a run and point `DATA_RELEASE_URL` at it.
+`releaseUrl` is the directory that holds the published releases:
+
+| Path             | Content                                                                          |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `current.json`   | Id of the live release                                                           |
+| `releases/<id>/` | Its documents and `manifest.json`. They never change.                            |
+| `images/`, …     | Images, recordings and movies, named by their content and shared by all releases |
+
+The client reads `current.json` again every minute, so a new release or a rollback takes effect without a restart. While it cannot be read, the last known release stays in use. `data.release()` resolves the live id: key anything derived from the data with it. Two calls of one request can see two releases when the pointer moves between them.
+
+To work on unpublished data, let Ashley publish a run into a folder with `publish --run <run> --folder <dir>`, serve that folder and point `DATA_RELEASE_URL` at it.
 
 A release document differs from the older ones:
 
@@ -74,7 +84,7 @@ const title = plainText(localizeRich(ashley.title, 'ru'));
 const portrait = data.mediaUrl(ashley.images.portrait?.file);
 ```
 
-`mediaUrl()` needs the release URL, which only the server knows. Resolve the URLs in a loader and pass them on.
+`mediaUrl()` needs the URL of the release server, which only the server knows. Resolve the URLs in a loader and pass them on. `fetchImageIndex()` finds an image by its path in the game.
 
 Every method takes `{ force: true }` to bypass the cache, and failed requests throw `DataHttpError` carrying `url`, `status` and `notFound`.
 
@@ -83,13 +93,15 @@ Every method takes `{ force: true }` to bypass the cache, and failed requests th
 | Export                                                   | Entry     | Purpose                                                     |
 | -------------------------------------------------------- | --------- | ----------------------------------------------------------- |
 | `DataClient`, `data`                                     | `/server` | Typed, cached access to every grouped config, `mediaUrl()`  |
+| `ReleaseServer`                                          | `/server` | The live release and its documents                          |
 | `FilesServer`, `DataHttpError`                           | `/server` | JSON transport and its error type                           |
 | `DataCache`                                              | `/server` | TTL cache with in-flight deduplication                      |
 | `assetUrl`, `gameIcon`                                   | root      | Public URLs of dumped assets and inline game glyphs         |
 | `localize`, `substituteValues`                           | root      | Localized strings and `{0}`-style placeholders              |
 | `localizeRich`, `localizeSeries`, `plainText`            | root      | Resolved text of a release, as tokens and as plain text     |
 | `parseGameText`, `stripGameText`, `formatGameValue`      | root      | Game rich text, as nodes, as plain text, and printf formats |
-| `FILES_SERVER_URL`, `LOCALES`, `DEFAULT_LOCALE`          | root      | Constants the data is keyed by                              |
+| `RELEASE_SERVER_URL`, `FILES_SERVER_URL`                 | root      | Public URLs of the two servers                              |
+| `LOCALES`, `DEFAULT_LOCALE`                              | root      | Constants the data is keyed by                              |
 | Every config type (`Character`, `Item`, `WorldMap`, ...) | root      | Type-only, generated from the dump                          |
 
 ## Development

@@ -6,6 +6,11 @@ import type { Locale } from './types/shared.js';
 export const FILES_SERVER_URL = 'https://files.redrose.wiki';
 
 /**
+ * Public URL of the server holding the published Ashley releases.
+ */
+export const RELEASE_SERVER_URL = 'https://assets.redrose.wiki';
+
+/**
  * Locale codes a localized string in the dumped data can be keyed by.
  *
  * The groups still read from Red Rose Files carry the first five. A group read
