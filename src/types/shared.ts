@@ -29,6 +29,20 @@ export interface GameImage {
   readonly height: number;
 }
 
+/**
+ * An exported movie of an Ashley release, a silent WebM file.
+ *
+ * `file` is relative to the release root. Turn it into a URL with
+ * `DataClient.mediaUrl()`.
+ */
+export interface GameVideo {
+  readonly file: string;
+  readonly width: number;
+  readonly height: number;
+  /** Length in seconds. */
+  readonly duration: number;
+}
+
 /** Styled text, such as `<S_White22_0.3>...</>` in the game's markup. */
 export interface TextStyle {
   readonly type: 'style';
@@ -70,8 +84,21 @@ export interface TextInput {
   readonly name: string;
 }
 
+/** The key bound to an action, drawn as an image in the running text. */
+export interface TextKey {
+  readonly type: 'key';
+  /** Name of the game's action, such as `Dodge`. */
+  readonly action: string;
+  /**
+   * Name of the key the game ships as the default, such as `LeftShift`, or
+   * `null` on a phone, whose bindings the PC client does not hold.
+   */
+  readonly name: string | null;
+  readonly glyph: TextGlyph | null;
+}
+
 /** One span of resolved game text: plain text or a structured token. */
-export type TextToken = string | TextStyle | TextImage | TextGender | TextInput;
+export type TextToken = string | TextStyle | TextImage | TextGender | TextInput | TextKey;
 
 /** Resolved game text. Read it through `plainText()` or render its tokens. */
 export type RichText = readonly TextToken[];

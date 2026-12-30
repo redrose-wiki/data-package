@@ -30,12 +30,11 @@ import type {
   CatalystRecommendation,
   CatalystSummary,
 } from './types/catalyst.js';
+import type { Encounter, Exposure, Monster, MonsterSummary, MonsterTier } from './types/monster.js';
 import type { Enums } from './types/enums.js';
 import type { Equipment, EquipmentSummary } from './types/equipment.js';
-import type { Exposure, Monster } from './types/monster.js';
-import type { Feature } from './types/guide.js';
+import type { Feature, Guide, GuideCategory, GuideSummary, LoadingTip } from './types/guide.js';
 import type { Food, FoodSummary } from './types/food.js';
-import type { IdentitySummary } from './types/shared.js';
 import type {
   Implement,
   ImplementAttributeGroup,
@@ -371,24 +370,54 @@ export class DataClient {
     return this.#loadRelease('grouped/recipes/types.json', options);
   }
 
+  /** Fetch one tutorial, with the texts and the picture or movie of its pages. */
+  fetchGuide(id: number, options?: LoadOptions): Promise<Guide> {
+    return this.#loadRelease(`grouped/guides/${id}.json`, options);
+  }
+
+  /** Fetch every tutorial: its title, page count and handbook category. */
+  fetchGuideIndex(options?: LoadOptions): Promise<readonly GuideSummary[]> {
+    return this.#loadRelease('grouped/guides/index.json', options);
+  }
+
+  /** Fetch the tabs of the handbook, each with its tutorials in order. */
+  fetchGuideCategories(options?: LoadOptions): Promise<readonly GuideCategory[]> {
+    return this.#loadRelease('grouped/guides/categories.json', options);
+  }
+
   /** Fetch the game's own rules panels, keyed by feature. */
   fetchFeatures(options?: LoadOptions): Promise<readonly Feature[]> {
-    return this.#load('grouped/guides/features.json', options);
+    return this.#loadRelease('grouped/guides/features.json', options);
   }
 
-  /** Fetch one monster: its localized name and icon, and nothing more. */
+  /** Fetch the tips the game shows on its loading screens. */
+  fetchLoadingTips(options?: LoadOptions): Promise<readonly LoadingTip[]> {
+    return this.#loadRelease('grouped/guides/loadingTips.json', options);
+  }
+
+  /** Fetch one monster, with its description, tiers and where it can be exposed. */
   fetchMonster(id: number, options?: LoadOptions): Promise<Monster> {
-    return this.#load(`grouped/monsters/${id}.json`, options);
+    return this.#loadRelease(`grouped/monsters/${id}.json`, options);
   }
 
-  /** Fetch the bestiary summaries. */
-  fetchMonsterIndex(options?: LoadOptions): Promise<readonly IdentitySummary[]> {
-    return this.#load('grouped/monsters/index.json', options);
+  /** Fetch every monster: its name, portrait and tiers. */
+  fetchMonsterIndex(options?: LoadOptions): Promise<readonly MonsterSummary[]> {
+    return this.#loadRelease('grouped/monsters/index.json', options);
   }
 
-  /** Fetch the Expose targets: organization, danger, personalities and bounty. */
+  /** Fetch the Expose targets: organization, danger, personalities, members and bounty. */
   fetchExposures(options?: LoadOptions): Promise<readonly Exposure[]> {
-    return this.#load('grouped/monsters/exposures.json', options);
+    return this.#loadRelease('grouped/monsters/exposures.json', options);
+  }
+
+  /** Fetch the battles an Expose target starts, with their enemies and rewards. */
+  fetchEncounters(options?: LoadOptions): Promise<readonly Encounter[]> {
+    return this.#loadRelease('grouped/monsters/encounters.json', options);
+  }
+
+  /** Fetch the tier of every monster type. */
+  fetchMonsterTiers(options?: LoadOptions): Promise<readonly MonsterTier[]> {
+    return this.#loadRelease('grouped/monsters/tiers.json', options);
   }
 
   /** Fetch one attribute, with its label, icon, limits, modifiers and panel placement. */

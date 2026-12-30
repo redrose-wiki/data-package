@@ -88,6 +88,7 @@ export function plainText(tokens: RichText, options: PlainTextOptions = {}): str
           return flatten(token[gender] ?? token[other] ?? token.neuter ?? []);
         }
         if (token.type === 'input') return options.input ?? '';
+        if (token.type === 'key') return token.name ?? '';
 
         return '';
       })
