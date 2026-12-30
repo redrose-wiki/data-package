@@ -18,10 +18,13 @@ import type {
   Element,
 } from './types/character.js';
 import type {
+  Battlefield,
   BattlefieldRewardGroup,
+  MapQuest,
   MarkerLayerName,
   MarkerLayerSummary,
   MarkerLayers,
+  RandomDrop,
   WorldMap,
 } from './types/map.js';
 import type {
@@ -490,19 +493,34 @@ export class DataClient {
     return this.#loadRelease('grouped/affixes/actions.json', options);
   }
 
-  /** Fetch the world map projection, tiles and regions. */
+  /** Fetch the world map: projection, preview, tiles and regions. */
   fetchWorldMap(options?: LoadOptions): Promise<WorldMap> {
-    return this.#load('grouped/map/world.json', options);
+    return this.#loadRelease('grouped/map/world.json', options);
   }
 
   /** Fetch the marker layers with their counts. */
   fetchMarkerLayers(options?: LoadOptions): Promise<readonly MarkerLayerSummary[]> {
-    return this.#load('grouped/map/markers/index.json', options);
+    return this.#loadRelease('grouped/map/markers/index.json', options);
   }
 
-  /** Fetch what each battlefield reward group pays out, by world level. */
+  /** Fetch what each battlefield reward group shows, by Crisis Level. */
   fetchBattlefieldRewards(options?: LoadOptions): Promise<readonly BattlefieldRewardGroup[]> {
-    return this.#load('grouped/map/battlefield_rewards.json', options);
+    return this.#loadRelease('grouped/map/battlefieldRewards.json', options);
+  }
+
+  /** Fetch the battles of the patrols, with every enemy they place. */
+  fetchBattlefields(options?: LoadOptions): Promise<readonly Battlefield[]> {
+    return this.#loadRelease('grouped/map/battlefields.json', options);
+  }
+
+  /** Fetch what a chest can hold, by group and weight. */
+  fetchRandomDrops(options?: LoadOptions): Promise<readonly RandomDrop[]> {
+    return this.#loadRelease('grouped/map/randomDrops.json', options);
+  }
+
+  /** Fetch the names of the quests that place something on the map. */
+  fetchMapQuests(options?: LoadOptions): Promise<readonly MapQuest[]> {
+    return this.#loadRelease('grouped/map/quests.json', options);
   }
 
   /** Fetch every marker of one layer. */
@@ -510,7 +528,7 @@ export class DataClient {
     layer: L,
     options?: LoadOptions,
   ): Promise<MarkerLayers[L]> {
-    return this.#load(`grouped/map/markers/${layer}.json`, options);
+    return this.#loadRelease(`grouped/map/markers/${layer}.json`, options);
   }
 
   /** Fetch every game enum, keyed by enum name then member name. */
