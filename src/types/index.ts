@@ -34,3 +34,4 @@ export type * from './observation.js';
 export type * from './compendium.js';
 export type * from './case.js';
 export type * from './quest.js';
+export type * from './scenario.js';

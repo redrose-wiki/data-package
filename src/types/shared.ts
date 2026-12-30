@@ -166,6 +166,22 @@ export interface VoiceLanguages {
   readonly ko?: VoiceTake;
 }
 
+/** The recording of a dialogue line in one language. */
+export interface DialogueRecording {
+  /** Null for a language whose dialogue is not exported. */
+  readonly file: string | null;
+  /** Length in seconds. */
+  readonly duration: number;
+}
+
+/** Recordings of a dialogue line, keyed by their spoken language. */
+export interface DialogueVoices {
+  readonly zh?: DialogueRecording;
+  readonly en?: DialogueRecording;
+  readonly ja?: DialogueRecording;
+  readonly ko?: DialogueRecording;
+}
+
 /**
  * An enum value paired with the name it carries in the game tables.
  *

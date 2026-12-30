@@ -16,7 +16,7 @@ import {
   TARGETS,
   TYPES_DIR,
 } from './config.js';
-import type { Target, VariantsTarget } from './config.js';
+import type { EntitiesTarget, Target, VariantsTarget } from './config.js';
 import { assignNames, emitClient, emitModule, emitTypesIndex } from './emit.js';
 import type { EmittedSchema, PreparedTarget } from './emit.js';
 import { pascalCase, singularize } from './naming.js';
@@ -41,8 +41,11 @@ function asArray(value: JsonValue, path: string): JsonValue[] {
 /**
  * Read every record a target's types are inferred from.
  */
-async function readEntities(source: DataSource, target: Target): Promise<JsonValue[]> {
-  const names = (await source.listJson(target.path)).filter((name) => ENTITY_FILE.test(name));
+async function readEntities(source: DataSource, target: EntitiesTarget): Promise<JsonValue[]> {
+  const { named } = target;
+  const names = (await source.listJson(target.path)).filter((name) =>
+    named ? !named.exclude.includes(name) : ENTITY_FILE.test(name),
+  );
 
   return mapConcurrent(names, (name) => source.readJson(`${target.path}/${name}`));
 }

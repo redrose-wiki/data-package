@@ -124,6 +124,15 @@ export const SHARED_TYPES: readonly SharedType[] = [
   { name: 'AttributeLabel', scope: 'legacy', signature: 'icon,name,percentage' },
   { name: 'AttributeValue', scope: 'legacy', signature: 'attribute,label,value' },
   {
+    name: 'DialogueVoices',
+    scope: 'release',
+    match: (keys, kinds, path) =>
+      keys.length > 0 &&
+      keys.every((key) => VOICE_LANGUAGE_KEYS.includes(key)) &&
+      every(kinds, onlyObjects) &&
+      path.endsWith('.voice.languages'),
+  },
+  {
     name: 'VoiceLanguages',
     scope: 'release',
     match: (keys, kinds) =>
@@ -156,6 +165,11 @@ export const SHARED_TYPES: readonly SharedType[] = [
     name: 'LocalizedText',
     scope: 'release',
     match: (keys, kinds) => isLocaleMap(keys) && every(kinds, onlyStrings),
+  },
+  {
+    name: 'TextToken',
+    scope: 'release',
+    match: (keys, _kinds, path) => path === '{}[]' && keys.includes('type'),
   },
   { name: 'GameImage', scope: 'release', signature: 'file,height,width' },
   { name: 'GameVideo', scope: 'release', signature: 'duration,file,height,width' },
@@ -197,6 +211,8 @@ interface BaseTarget {
 export interface EntitiesTarget extends BaseTarget {
   kind: 'entities';
   typeName: string;
+  /** Set when entities have names and not numbers. `exclude` lists the files that are no entity. */
+  named?: { exclude: readonly string[]; by?: 'locale' };
   /** Paths whose objects are keyed by dynamic names, as in {@link ObjectTarget}. */
   dictionaries?: readonly string[];
 }
@@ -1344,6 +1360,55 @@ export const TARGETS: readonly Target[] = [
     method: 'fetchQuestSets',
     doc: 'Fetch the quest sets, each with its quests.',
   },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'scenarios',
+    module: 'scenario',
+    typeName: 'Scenario',
+    method: 'fetchScenario',
+    named: { exclude: ['index.json', 'lookup.json', 'styles.json'] },
+    doc: 'Fetch one dialogue graph, with its speakers, lines, choices and versions.',
+  },
+  {
+    kind: 'list',
+    scope: 'release',
+    path: 'scenarios/index.json',
+    module: 'scenario',
+    typeName: 'ScenarioSummary',
+    method: 'fetchScenarioIndex',
+    doc: 'Fetch every dialogue graph: type, chapter, number of lines and choices.',
+  },
+  {
+    kind: 'object',
+    scope: 'release',
+    path: 'scenarios/lookup.json',
+    module: 'scenario',
+    typeName: 'ScenarioLookup',
+    method: 'fetchScenarioLookup',
+    dictionaries: [''],
+    doc: 'Fetch the graph each scenario ID plays, null for one that is not installed.',
+  },
+  {
+    kind: 'object',
+    scope: 'release',
+    path: 'scenarios/styles.json',
+    module: 'scenario',
+    typeName: 'ScenarioStyles',
+    method: 'fetchScenarioStyles',
+    doc: 'Fetch the windows a line can appear in and the icons of the options.',
+  },
+  {
+    kind: 'entities',
+    scope: 'release',
+    path: 'scenarios/openings',
+    module: 'scenario',
+    typeName: 'ScenarioOpenings',
+    method: 'fetchScenarioOpenings',
+    named: { exclude: [], by: 'locale' },
+    dictionaries: [''],
+    doc: 'Fetch the first line of every dialogue graph in one language, keyed by graph.',
+  },
 ];
 
 /**
@@ -1371,6 +1436,16 @@ export const TYPE_NAME_OVERRIDES: Readonly<Record<string, string>> = {
   'CaseStage.board': 'CaseBoardStage',
   'CaseBoardStage.performance': 'CasePerformance',
   'QuestStep.actions': 'QuestAction',
+  'ScenarioVersion.nodes': 'ScenarioNode',
+  'ScenarioVersion.video': 'ScenarioVideo',
+  'ScenarioNode.line': 'ScenarioLine',
+  'ScenarioNode.option': 'ScenarioOption',
+  'ScenarioNode.choice': 'ScenarioChoice',
+  'ScenarioNode.skipTarget': 'ScenarioSkip',
+  'ScenarioNode.condition': 'ScenarioCondition',
+  'ScenarioNode.screens': 'ScenarioScreen',
+  'ScenarioLine.voice': 'ScenarioVoice',
+  'ScenarioOption.unlock': 'ScenarioUnlock',
   'QuestStep.postActions': 'QuestAction',
   'QuestStep.failureActions': 'QuestAction',
   'QuestStep.postFailureActions': 'QuestAction',
@@ -1821,4 +1896,52 @@ export const PROP_NOTES: Readonly<Record<string, string>> = {
   'QuestSummary.hidden':
     'Whether the quest panel hides the quest, null for a quest the panel cannot show.',
   'QuestSummary.detail': 'Path of the quest document, relative to the release root.',
+  'Scenario.id':
+    'Name of the graph, such as `c_30000`. A scenario ID leads here through the lookup.',
+  'Scenario.type':
+    'A a video, B a sequence, C a scene, D people in the street, E1 a talk, F a voice over, G an outing.',
+  'Scenario.scenarioIds': 'Every scenario ID that plays the graph. Empty for one nothing plays.',
+  'Scenario.styleId': 'Window of the lines, see `fetchScenarioStyles()`. Null for speech bubbles.',
+  'Scenario.translated': 'Whether every text exists in every language. Null without texts.',
+  'Scenario.quests': 'Quests that play the graph.',
+  'Scenario.caseIds': 'Cases that play the graph.',
+  'Scenario.npcTemplateIds': 'Conversation templates that play it, see `fetchNpcConversations()`.',
+  'Scenario.speakers': 'Everyone a line names. Speaker 0 is the player.',
+  'ScenarioSpeaker.name': 'Null for a name that is not installed.',
+  'ScenarioVersion.player': 'Player the version is for. Null when both see it.',
+  'ScenarioVersion.used': 'False for a male version the game never plays.',
+  'ScenarioVersion.nodes':
+    'In reading order: a node after those that lead to it, options in the order of the choice.',
+  'ScenarioVideo.perPlayer': 'Whether the male player sees another movie.',
+  'ScenarioNode.driveType': 'What starts the node.',
+  'ScenarioNode.nextNodeIds': 'The first one follows, unless the node is a choice.',
+  'ScenarioNode.reachable': 'False for a node that nothing leads to.',
+  'ScenarioNode.triggerTime': 'Second of the video at which the node plays.',
+  'ScenarioNode.frame': 'Frame of the sequence at which the node plays.',
+  'ScenarioNode.duration': 'Seconds the node lasts.',
+  'ScenarioNode.option': 'What the player can say. The choice that offers it names the node.',
+  'ScenarioNode.skipTarget': 'Set on a node the skip button jumps to.',
+  'ScenarioNode.screens': 'Windows with texts or pictures of their own that the node opens.',
+  'ScenarioLine.text': 'Null for a text that no installed language has.',
+  'ScenarioLine.shown': 'False when the game does not print the line.',
+  'ScenarioLine.speakerId': 'One of the speakers of the document. Null when no name is shown.',
+  'ScenarioLine.actorId': 'The character on the scene that speaks.',
+  'ScenarioVoice.player': 'Set when only this player hears the recording.',
+  'ScenarioVoice.languages':
+    'Every language that has a recording. English and Japanese have files.',
+  'ScenarioOption.text':
+    'Null for an object the player picks in the scene, and for a text that no language has.',
+  'ScenarioOption.styleId': 'Icon of the option, see `fetchScenarioStyles()`. 99 leaves the talk.',
+  'ScenarioUnlock.stepId': 'Quest step that has to be done before the option opens.',
+  'ScenarioUnlock.text': 'What the locked option says.',
+  'ScenarioChoice.panel': 'Window of a choice that is no plain list.',
+  'ScenarioChoice.timeLimit': 'Seconds to choose.',
+  'ScenarioChoice.otherwiseNodeId': 'Follows when every option was taken or the time is up.',
+  'ScenarioChoice.autoNodeIds': 'Order in which auto play picks.',
+  'ScenarioSkip.summary': 'What the skipped part was about.',
+  'ScenarioSummary.lines': 'Number of printed lines, options not counted.',
+  'ScenarioSummary.scenarios': 'Number of scenario IDs that play the graph.',
+  'ScenarioSummary.detail': 'Path of the document, relative to the release root.',
+  'ScenarioStyles.lines': 'Windows by the `styleId` of a line.',
+  'ScenarioStyles.options': 'Icons by the `styleId` of an option.',
 };

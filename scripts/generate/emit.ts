@@ -148,7 +148,9 @@ function valueType(value: ResolvedValue, names: Map<string, string>): string {
   const members: string[] = [];
   if (value.booleans) members.push('boolean');
   if (value.numbers) members.push('number');
-  if (value.strings) members.push('string');
+  if (value.strings && !(value.object?.kind === 'shared' && value.object.name === 'TextToken')) {
+    members.push('string');
+  }
   if (value.object) members.push(refType(value.object, names));
   if (value.elements) members.push(arrayType(value.elements, names));
 
@@ -300,8 +302,11 @@ function emitMethod(prepared: PreparedTarget): string {
   const record = prepared.clientTypes[0]?.name ?? '';
 
   if (target.kind === 'entities') {
-    return `${header}${target.method}(id: number, options?: LoadOptions): Promise<${record}> {
-    return this.${loaderOf(target)}(${pathOf(target, 'id')}, options);
+    const name = target.named?.by ?? 'id';
+    const type = target.named?.by ? 'Locale' : target.named ? 'string' : 'number';
+
+    return `${header}${target.method}(${name}: ${type}, options?: LoadOptions): Promise<${record}> {
+    return this.${loaderOf(target)}(${pathOf(target, name)}, options);
   }`;
   }
 
@@ -351,7 +356,7 @@ import type { DataCacheOptions, LoadOptions } from './cache.js';
 import { FILES_SERVER_URL, RELEASE_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
 import { ReleaseServer } from './release.js';
-import type { GameImage } from './types/shared.js';
+import type { GameImage, Locale } from './types/shared.js';
 ${typeImports}
 
 /**
@@ -444,7 +449,7 @@ export class DataClient {
   /**
    * Build the URL of an image, a recording or a movie.
    *
-   * @param file The \`file\` of a \`GameImage\`, a \`VoiceClip\` or a \`GameVideo\`.
+   * @param file The \`file\` of a \`GameImage\`, a \`VoiceClip\`, a \`DialogueRecording\` or a \`GameVideo\`.
    */
   mediaUrl(file: string): string;
   mediaUrl(file: string | null | undefined): string | undefined;

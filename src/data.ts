@@ -5,7 +5,7 @@ import type { DataCacheOptions, LoadOptions } from './cache.js';
 import { FILES_SERVER_URL, RELEASE_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
 import { ReleaseServer } from './release.js';
-import type { GameImage } from './types/shared.js';
+import type { GameImage, Locale } from './types/shared.js';
 import type { Abyss, AbyssSummary, AbyssTab } from './types/abyss.js';
 import type { Achievement, AchievementGroup, AchievementSummary } from './types/achievement.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
@@ -90,6 +90,13 @@ import type { Motive, MotiveProgression, MotiveSummary } from './types/motive.js
 import type { Npc, NpcConversation, NpcSummary, NpcTraits } from './types/npc.js';
 import type { Quest, QuestSetGroup, QuestSummary, QuestTypeInfo } from './types/quest.js';
 import type { Recipe, RecipeSummary, RecipeType } from './types/recipe.js';
+import type {
+  Scenario,
+  ScenarioLookup,
+  ScenarioOpenings,
+  ScenarioStyles,
+  ScenarioSummary,
+} from './types/scenario.js';
 import type {
   Silvercraft,
   SilvercraftAttribute,
@@ -192,7 +199,7 @@ export class DataClient {
   /**
    * Build the URL of an image, a recording or a movie.
    *
-   * @param file The `file` of a `GameImage`, a `VoiceClip` or a `GameVideo`.
+   * @param file The `file` of a `GameImage`, a `VoiceClip`, a `DialogueRecording` or a `GameVideo`.
    */
   mediaUrl(file: string): string;
   mediaUrl(file: string | null | undefined): string | undefined;
@@ -836,6 +843,31 @@ export class DataClient {
   /** Fetch the quest sets, each with its quests. */
   fetchQuestSets(options?: LoadOptions): Promise<readonly QuestSetGroup[]> {
     return this.#loadRelease('grouped/quests/sets.json', options);
+  }
+
+  /** Fetch one dialogue graph, with its speakers, lines, choices and versions. */
+  fetchScenario(id: string, options?: LoadOptions): Promise<Scenario> {
+    return this.#loadRelease(`grouped/scenarios/${id}.json`, options);
+  }
+
+  /** Fetch every dialogue graph: type, chapter, number of lines and choices. */
+  fetchScenarioIndex(options?: LoadOptions): Promise<readonly ScenarioSummary[]> {
+    return this.#loadRelease('grouped/scenarios/index.json', options);
+  }
+
+  /** Fetch the graph each scenario ID plays, null for one that is not installed. */
+  fetchScenarioLookup(options?: LoadOptions): Promise<ScenarioLookup> {
+    return this.#loadRelease('grouped/scenarios/lookup.json', options);
+  }
+
+  /** Fetch the windows a line can appear in and the icons of the options. */
+  fetchScenarioStyles(options?: LoadOptions): Promise<ScenarioStyles> {
+    return this.#loadRelease('grouped/scenarios/styles.json', options);
+  }
+
+  /** Fetch the first line of every dialogue graph in one language, keyed by graph. */
+  fetchScenarioOpenings(locale: Locale, options?: LoadOptions): Promise<ScenarioOpenings> {
+    return this.#loadRelease(`grouped/scenarios/openings/${locale}.json`, options);
   }
 }
 
