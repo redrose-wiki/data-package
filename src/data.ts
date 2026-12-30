@@ -6,6 +6,7 @@ import { FILES_SERVER_URL, RELEASE_SERVER_URL } from './constants.js';
 import { FilesServer } from './http.js';
 import { ReleaseServer } from './release.js';
 import type { GameImage } from './types/shared.js';
+import type { Abyss, AbyssSummary, AbyssTab } from './types/abyss.js';
 import type { Achievement, AchievementGroup, AchievementSummary } from './types/achievement.js';
 import type { Addendum, Epiphany, EpiphanySummary } from './types/epiphany.js';
 import type { Affix, AffixAction, AffixSummary } from './types/affix.js';
@@ -35,11 +36,21 @@ import type {
   CatalystRecommendation,
   CatalystSummary,
 } from './types/catalyst.js';
+import type { Collectible, CollectibleArea, CollectibleSummary } from './types/collectible.js';
+import type {
+  Dungeon,
+  DungeonGroup,
+  DungeonSummary,
+  DungeonTab,
+  DungeonType,
+} from './types/dungeon.js';
 import type { Encounter, Exposure, Monster, MonsterSummary, MonsterTier } from './types/monster.js';
 import type { Enums } from './types/enums.js';
 import type { Equipment, EquipmentSummary } from './types/equipment.js';
 import type { Feature, Guide, GuideCategory, GuideSummary, LoadingTip } from './types/guide.js';
 import type { Food, FoodSummary } from './types/food.js';
+import type { House, HouseEffect, HouseSummary, HouseTarget, HouseZone } from './types/house.js';
+import type { Hunt, HuntSummary } from './types/hunt.js';
 import type {
   Implement,
   ImplementAttributeGroup,
@@ -48,9 +59,18 @@ import type {
   ImplementSetSummary,
   ImplementSummary,
 } from './types/implement.js';
+import type {
+  IndoorMap,
+  World,
+  WorldAmbience,
+  WorldLevel,
+  WorldZone,
+  WorldZoneSummary,
+} from './types/world.js';
 import type { Item, ItemSummary, ItemType } from './types/item.js';
 import type { Meta } from './types/meta.js';
 import type { Motive, MotiveProgression, MotiveSummary } from './types/motive.js';
+import type { Npc, NpcConversation, NpcSummary, NpcTraits } from './types/npc.js';
 import type { Recipe, RecipeSummary, RecipeType } from './types/recipe.js';
 import type {
   Silvercraft,
@@ -548,6 +568,146 @@ export class DataClient {
   /** Fetch the dump metadata: languages, string counts and group sizes. */
   fetchMeta(options?: LoadOptions): Promise<Meta> {
     return this.#load('grouped/meta.json', options);
+  }
+
+  /** Fetch one collectible template, with its drops, claim cost, refresh and areas. */
+  fetchCollectible(id: number, options?: LoadOptions): Promise<Collectible> {
+    return this.#loadRelease(`grouped/collectibles/${id}.json`, options);
+  }
+
+  /** Fetch every collectible template: kind, icon, drops and number of placements. */
+  fetchCollectibleIndex(options?: LoadOptions): Promise<readonly CollectibleSummary[]> {
+    return this.#loadRelease('grouped/collectibles/index.json', options);
+  }
+
+  /** Fetch the resource areas, with their place on the map and what grows there. */
+  fetchCollectibleAreas(options?: LoadOptions): Promise<readonly CollectibleArea[]> {
+    return this.#loadRelease('grouped/collectibles/areas.json', options);
+  }
+
+  /** Fetch one zone, with its regions and their districts. */
+  fetchWorldZone(id: number, options?: LoadOptions): Promise<WorldZone> {
+    return this.#loadRelease(`grouped/world/${id}.json`, options);
+  }
+
+  /** Fetch every zone with the world it belongs to. */
+  fetchWorldZoneIndex(options?: LoadOptions): Promise<readonly WorldZoneSummary[]> {
+    return this.#loadRelease('grouped/world/index.json', options);
+  }
+
+  /** Fetch every world with its host world and zones. */
+  fetchWorlds(options?: LoadOptions): Promise<readonly World[]> {
+    return this.#loadRelease('grouped/world/worlds.json', options);
+  }
+
+  /** Fetch every level the game can load, with its module, spawn point and music. */
+  fetchWorldLevels(options?: LoadOptions): Promise<readonly WorldLevel[]> {
+    return this.#loadRelease('grouped/world/levels.json', options);
+  }
+
+  /** Fetch the indoor maps, with the pictures of their floors. */
+  fetchIndoorMaps(options?: LoadOptions): Promise<readonly IndoorMap[]> {
+    return this.#loadRelease('grouped/world/indoors.json', options);
+  }
+
+  /** Fetch the periods of the day, the weathers and the texts shown for them. */
+  fetchWorldAmbience(options?: LoadOptions): Promise<WorldAmbience> {
+    return this.#loadRelease('grouped/world/ambience.json', options);
+  }
+
+  /** Fetch one NPC label, with its names, icons and placements. */
+  fetchNpc(id: number, options?: LoadOptions): Promise<Npc> {
+    return this.#loadRelease(`grouped/npcs/${id}.json`, options);
+  }
+
+  /** Fetch every NPC label: name, icon and number of placements. */
+  fetchNpcIndex(options?: LoadOptions): Promise<readonly NpcSummary[]> {
+    return this.#loadRelease('grouped/npcs/index.json', options);
+  }
+
+  /** Fetch what NPCs do when spoken to, and what their speech bubbles say. */
+  fetchNpcConversations(options?: LoadOptions): Promise<readonly NpcConversation[]> {
+    return this.#loadRelease('grouped/npcs/conversation.json', options);
+  }
+
+  /** Fetch the careers, descriptions and remarks an observed passer-by can have. */
+  fetchNpcTraits(options?: LoadOptions): Promise<NpcTraits> {
+    return this.#loadRelease('grouped/npcs/traits.json', options);
+  }
+
+  /** Fetch one dungeon, with its battles, enemies, rewards and unlock condition. */
+  fetchDungeon(id: number, options?: LoadOptions): Promise<Dungeon> {
+    return this.#loadRelease(`grouped/dungeons/${id}.json`, options);
+  }
+
+  /** Fetch every dungeon: name, kind, group, difficulty and recommended level. */
+  fetchDungeonIndex(options?: LoadOptions): Promise<readonly DungeonSummary[]> {
+    return this.#loadRelease('grouped/dungeons/index.json', options);
+  }
+
+  /** Fetch the dungeon groups, with their reward preview and members. */
+  fetchDungeonGroups(options?: LoadOptions): Promise<readonly DungeonGroup[]> {
+    return this.#loadRelease('grouped/dungeons/groups.json', options);
+  }
+
+  /** Fetch the tabs of the dungeon list, with the groups each one shows. */
+  fetchDungeonTabs(options?: LoadOptions): Promise<readonly DungeonTab[]> {
+    return this.#loadRelease('grouped/dungeons/tabs.json', options);
+  }
+
+  /** Fetch the rules of every dungeon type: cost, limit, team and rewards. */
+  fetchDungeonTypes(options?: LoadOptions): Promise<readonly DungeonType[]> {
+    return this.#loadRelease('grouped/dungeons/types.json', options);
+  }
+
+  /** Fetch one hunt, with its target, followers, effects, rewards and stages. */
+  fetchHunt(id: number, options?: LoadOptions): Promise<Hunt> {
+    return this.#loadRelease(`grouped/hunts/${id}.json`, options);
+  }
+
+  /** Fetch every hunt: name, portrait, difficulty and number of stages. */
+  fetchHuntIndex(options?: LoadOptions): Promise<readonly HuntSummary[]> {
+    return this.#loadRelease('grouped/hunts/index.json', options);
+  }
+
+  /** Fetch one Abyss mode, with its schedule, rewards, layers, rooms and battles. */
+  fetchAbyss(id: number, options?: LoadOptions): Promise<Abyss> {
+    return this.#loadRelease(`grouped/abyss/${id}.json`, options);
+  }
+
+  /** Fetch every Abyss mode: name, icon and number of layers. */
+  fetchAbyssIndex(options?: LoadOptions): Promise<readonly AbyssSummary[]> {
+    return this.#loadRelease('grouped/abyss/index.json', options);
+  }
+
+  /** Fetch the tabs the Abyss modes are listed under. */
+  fetchAbyssTabs(options?: LoadOptions): Promise<readonly AbyssTab[]> {
+    return this.#loadRelease('grouped/abyss/tabs.json', options);
+  }
+
+  /** Fetch one property, with its address, price, income, levels and zone. */
+  fetchHouse(id: number, options?: LoadOptions): Promise<House> {
+    return this.#loadRelease(`grouped/houses/${id}.json`, options);
+  }
+
+  /** Fetch every property: name, type, picture, price and zone. */
+  fetchHouseIndex(options?: LoadOptions): Promise<readonly HouseSummary[]> {
+    return this.#loadRelease('grouped/houses/index.json', options);
+  }
+
+  /** Fetch the property zones, with their map pictures and members. */
+  fetchHouseZones(options?: LoadOptions): Promise<readonly HouseZone[]> {
+    return this.#loadRelease('grouped/houses/zones.json', options);
+  }
+
+  /** Fetch the goals of the property system. */
+  fetchHouseTargets(options?: LoadOptions): Promise<readonly HouseTarget[]> {
+    return this.#loadRelease('grouped/houses/targetTypes.json', options);
+  }
+
+  /** Fetch what a character does for an intel zone, by character level. */
+  fetchHouseEffects(options?: LoadOptions): Promise<readonly HouseEffect[]> {
+    return this.#loadRelease('grouped/houses/globalEffects.json', options);
   }
 }
 
